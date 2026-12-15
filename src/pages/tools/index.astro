@@ -1,0 +1,68 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import ToolsSuite from '@/components/ToolsSuite.astro';
+import { SITE } from '@/data/site';
+import { TOOLS } from '@/data/tools';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '在线工具箱' }];
+---
+
+<BaseLayout
+  title={`在线工具箱 - 套餐费用、每GB成本、倍率与测速统计 - ${SITE.name}`}
+  description="提供套餐费用折算、每 GB 成本核算、流量倍率换算、月流量估算、带宽下载换算、下载耗时、多品牌对比与本地稳定性记录 8 款工具。"
+  canonicalPath="/tools/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '在线工具箱', url: '/tools/' }])]}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">网络查询与计算工具</div>
+          <h1 class="section-title">梯子查在线工具箱（8 款实用工具）</h1>
+          <p class="section-desc">
+            所有工具均在浏览器本地实时计算，带宽与文件体积采用国际十进制标准（1GB = 1000MB，1Byte = 8bits）。
+          </p>
+        </div>
+      </div>
+
+      <nav class="tool-jump surface" aria-label="工具快速跳转">
+        {TOOLS.map((t) => (
+          <a href={`#tool-${t.id}`} class="jump-pill">
+            <span class="mono">{t.number}</span> {t.name}
+          </a>
+        ))}
+      </nav>
+
+      <ToolsSuite />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tool-jump {
+    padding: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .jump-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .jump-pill:hover {
+    border-color: var(--brand);
+    color: var(--brand);
+    text-decoration: none;
+  }
+</style>

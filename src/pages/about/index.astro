@@ -1,0 +1,50 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { SITE } from '@/data/site';
+import { BRANDS } from '@/data/brands';
+import { PLANS } from '@/data/plans';
+import { TOOLS } from '@/data/tools';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '关于梯子查' }];
+---
+
+<BaseLayout
+  title={`关于梯子查 - 站点定位与数据规范 - ${SITE.name}`}
+  description="了解梯子查（tizicha.mom）的建站目标、数据库收录原则、独立性要求与联系方式。"
+  canonicalPath="/about/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '关于梯子查', url: '/about/' }])]}
+>
+  <section class="section">
+    <div class="container narrow">
+      <Breadcrumbs items={crumbs} />
+      <div class="doc-card surface">
+        <h1>关于梯子查</h1>
+        <p class="lead">买梯子之前，先查一查。</p>
+        <p>
+          <strong>梯子查（{SITE.domain}）</strong>是一个专注于机场品牌参数查询、套餐价格比较、客户端兼容指南与网络技术百科的中文信息实验室。我们希望让用户在购买任何网络服务前，都能先把计费周期、流量倍率、设备限制与退款边界查清楚。
+        </p>
+        <h2>当前平台规模</h2>
+        <ul>
+          <li>已收录独立品牌：{BRANDS.length} 家</li>
+          <li>可检索套餐条目：{PLANS.length} 个</li>
+          <li>在线计算与统计工具：{TOOLS.length} 款</li>
+        </ul>
+        <h2>商业关系与透明说明</h2>
+        <p>{SITE.disclosure}</p>
+        <h2>联系方式</h2>
+        <p>如发现品牌套餐价格变动、链接失效或资料描述有误，欢迎通过邮箱 <a href={`mailto:${SITE.email}`}>{SITE.email}</a> 联系我们核对修正。</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .narrow { max-width: 860px; }
+  .doc-card { padding: 32px; }
+  .doc-card h1 { margin: 0 0 8px; }
+  .lead { font-size: 18px; color: var(--brand); font-weight: 600; margin: 0 0 18px; }
+  .doc-card h2 { margin: 26px 0 10px; font-size: 20px; }
+  .doc-card p, .doc-card li { color: var(--ink-muted); }
+</style>

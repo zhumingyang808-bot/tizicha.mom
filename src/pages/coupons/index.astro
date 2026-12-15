@@ -1,0 +1,79 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { COUPONS } from '@/data/coupons';
+import { BRAND_MAP } from '@/data/brands';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '优惠码查询' }];
+---
+
+<BaseLayout
+  title={`机场优惠码查询 - 折扣说明与适用范围核对表 - ${SITE.name}`}
+  description="汇总梯子查收录品牌的最新优惠码、大小写差异提示及适用套餐范围。"
+  canonicalPath="/coupons/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '优惠码查询', url: '/coupons/' }])]}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">优惠码核对表</div>
+          <h1 class="section-title">机场优惠码查询与适用范围</h1>
+          <p class="section-desc">
+            共整理 {COUPONS.length} 条品牌优惠码记录。部分品牌存在大小写或汇总清单差异，已在备注中保留，购买前请以结算页实际抵扣为准。
+          </p>
+        </div>
+        <a href="/budget/coupons-and-renewal-pricing/" class="btn btn-secondary">阅读优惠与续费区别指南</a>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>排名</th>
+              <th>品牌</th>
+              <th>优惠码</th>
+              <th>折扣与核查说明</th>
+              <th>适用范围</th>
+              <th>核查日期</th>
+              <th>入口</th>
+            </tr>
+          </thead>
+          <tbody>
+            {COUPONS.map((c) => {
+              const brand = BRAND_MAP[c.brandId];
+              return (
+                <tr>
+                  <td class="mono">#{String(c.brandRank).padStart(2, '0')}</td>
+                  <td><a href={`/brands/${c.brandId}/`}><strong>{c.brandName}</strong></a></td>
+                  <td>
+                    <span class="badge badge-teal mono">{c.code}</span>
+                    {c.altCode && <span class="alt-code mono"> / {c.altCode}</span>}
+                  </td>
+                  <td>{c.discountDesc}</td>
+                  <td>{c.scope}</td>
+                  <td class="mono">{c.lastChecked}</td>
+                  <td>
+                    {brand && (
+                      <a href={brand.registerUrl} target="_blank" rel="sponsored noopener noreferrer" class="btn btn-primary btn-xs">
+                        官网结算
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .alt-code { font-size: 12px; color: var(--ink-soft); }
+  .btn-xs { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+</style>

@@ -1,0 +1,39 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '隐私政策' }];
+---
+
+<BaseLayout
+  title={`隐私政策 - ${SITE.name}`}
+  description="说明梯子查（tizicha.mom）对访问日志、本地工具存储及外部链接的隐私处理原则。"
+  canonicalPath="/privacy/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '隐私政策', url: '/privacy/' }])]}
+>
+  <section class="section">
+    <div class="container narrow">
+      <Breadcrumbs items={crumbs} />
+      <div class="doc-card surface">
+        <h1>隐私政策</h1>
+        <p>最后更新日期：{SITE.updatedDate}</p>
+        <h2>1. 信息收集范围</h2>
+        <p>梯子查为纯静态信息查询与工具站点，无需注册账号即可浏览全部内容。我们不收集用户的手机号、支付账号、订阅链接或个人浏览历史。</p>
+        <h2>2. 本地浏览器存储（localStorage）</h2>
+        <p>站内「网络稳定性记录工具」将您主动录入的延迟与速度样本保存在您当前设备的浏览器 localStorage 中，数据不会上传至本站服务器，您可随时在页面点击「清空」删除。</p>
+        <h2>3. 第三方外链说明</h2>
+        <p>点击品牌「前往官网」将跳转至对应第三方服务商网站，其隐私处理受目标站点自身政策约束。</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .narrow { max-width: 860px; }
+  .doc-card { padding: 32px; }
+  .doc-card h1 { margin: 0 0 12px; }
+  .doc-card h2 { margin: 24px 0 10px; font-size: 20px; }
+  .doc-card p { color: var(--ink-muted); }
+</style>

@@ -1,0 +1,888 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BrandMark from '@/components/BrandMark.astro';
+import BrandExplorer from '@/components/BrandExplorer.astro';
+import PlanExplorer from '@/components/PlanExplorer.astro';
+import BrandCompare from '@/components/BrandCompare.astro';
+import { SITE } from '@/data/site';
+import { BRANDS } from '@/data/brands';
+import { PLANS } from '@/data/plans';
+import { TOOLS } from '@/data/tools';
+import { DEVICE_GUIDES } from '@/data/clients';
+import { UPDATES } from '@/data/updates';
+import { getStarterPlan, formatPriceWithCycle, formatTrafficDisplay, calcCostPerGb } from '@/utils/format';
+
+const allArticles = (await getCollection('articles')).filter((a) => !a.data.draft);
+const kuaili = BRANDS[0];
+const topSix = BRANDS.filter((b) => b.isTopSix);
+
+const knowledgeArticles = allArticles.filter((a) => a.data.category === 'knowledge' || a.data.category === 'stability').slice(0, 4);
+const troubleshootArticles = allArticles.filter((a) => a.data.category === 'troubleshooting').slice(0, 4);
+const latestArticles = [...allArticles]
+  .sort((a, b) => b.data.updatedAt.localeCompare(a.data.updatedAt))
+  .slice(0, 4);
+
+const getArticleHref = (entry: (typeof allArticles)[number]) => {
+  const slug = entry.data.slug || entry.id.split('/').pop()?.replace(/\.(md|mdx)$/, '');
+  return `/${entry.data.category}/${slug}/`;
+};
+
+const searchSuggestIndex = {
+  brands: BRANDS.map((b) => ({ title: b.name, sub: b.tagline, href: `/brands/${b.slug}/` })),
+  plans: PLANS.map((p) => ({
+    title: `${p.brandName} · ${p.name}`,
+    sub: `${formatPriceWithCycle(p.price, p.billingCycle, p.billingLabel)} · ${formatTrafficDisplay(p)}`,
+    href: `/brands/${p.brandId}/`,
+  })),
+  reviews: allArticles
+    .filter((a) => a.data.category === 'reviews')
+    .map((a) => ({ title: a.data.title, sub: '深度评测', href: getArticleHref(a) })),
+  guides: allArticles
+    .filter((a) => a.data.category === 'guides' || a.data.category === 'budget' || a.data.category === 'software' || a.data.category === 'knowledge')
+    .map((a) => ({ title: a.data.title, sub: a.data.categoryName, href: getArticleHref(a) })),
+  troubleshooting: allArticles
+    .filter((a) => a.data.category === 'troubleshooting' || a.data.category === 'risk')
+    .map((a) => ({ title: a.data.title, sub: a.data.categoryName, href: getArticleHref(a) })),
+};
+---
+
+<BaseLayout
+  title={SITE.homeTitle}
+  description={SITE.homeDescription}
+  canonicalPath="/"
+  ogImage="/images/og-home.webp"
+>
+  <!-- 01 首屏沉浸式主视觉 -->
+  <section class="hero-stage">
+    <div class="hero-visual-layer" aria-hidden="true">
+      <picture class="hero-bg-picture">
+        <source srcset="/images/hero/hero-1024.avif" type="image/avif" />
+        <img
+          src="/images/hero/hero-1024.webp"
+          alt="梯子查光学玻璃放大镜与全球网络节点数据视觉"
+          width="1024"
+          height="402"
+          fetchpriority="high"
+          loading="eager"
+          class="hero-bg-img"
+        />
+      </picture>
+    </div>
+
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <div class="hero-year-tag">
+          <span class="year-bar" aria-hidden="true"></span>
+          <span>{SITE.badge}</span>
+        </div>
+
+        <h1>{SITE.homeH1}</h1>
+        <p class="hero-slogan">{SITE.slogan}</p>
+
+        <div class="hero-search-wrap">
+          <form action="/search/" method="get" class="hero-search-box" role="search">
+            <span class="hs-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
+                <path d="M13.5 13.5L17.5 17.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </span>
+            <label for="home-search-input" class="sr-only">搜索机场、套餐、客户端或常见问题</label>
+            <input
+              id="home-search-input"
+              name="q"
+              type="search"
+              class="hero-search-input"
+              placeholder="搜索机场、套餐、客户端或常见问题（Ctrl+K）"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn btn-primary hero-search-btn">查询</button>
+          </form>
+          <div id="hero-suggest-panel" class="suggest-panel" hidden role="listbox" aria-label="实时搜索建议"></div>
+        </div>
+
+        <div class="hot-queries">
+          <a href="/brands/kuaili/">快狸</a>
+          <a href="/pricing/?cycle=monthly">月付20元以内</a>
+          <a href="/pricing/?cycle=annual">年付对比</a>
+          <a href="/knowledge/iepl-vs-iplc-lines/">IEPL专线</a>
+          <a href="/coupons/">优惠码</a>
+        </div>
+
+        <div class="hero-mobile-lens">
+          <picture>
+            <source srcset="/images/hero/hero-mobile.avif" type="image/avif" />
+            <img
+              src="/images/hero/hero-mobile.webp"
+              alt="梯子查光学玻璃放大镜"
+              width="676"
+              height="402"
+              fetchpriority="high"
+              loading="eager"
+            />
+          </picture>
+        </div>
+
+        <div class="hero-stats-line tabular">
+          <div class="hsl-item"><strong>{BRANDS.length}</strong><span>家品牌</span></div>
+          <div class="hsl-sep" aria-hidden="true"></div>
+          <div class="hsl-item"><strong>{PLANS.length}</strong><span>款套餐</span></div>
+          <div class="hsl-sep" aria-hidden="true"></div>
+          <div class="hsl-item"><strong>{allArticles.length}</strong><span>篇指南与评测</span></div>
+          <div class="hsl-sep" aria-hidden="true"></div>
+          <div class="hsl-item"><strong>{TOOLS.length}</strong><span>款工具</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 热门机场对比（横向精密账本） -->
+  <section id="top-ranking" class="section section-bordered">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">热门机场对比</h2>
+          <p class="section-desc">比较热门机场的入门价格、套餐流量和每GB成本，选择2至4家品牌即可进行详细对比（以下为编辑推荐排序）。</p>
+        </div>
+        <a href="/brands/" class="more-link">查看全部 {BRANDS.length} 家品牌 →</a>
+      </div>
+
+      <div class="ledger-wrap">
+        <div class="ledger-head" aria-hidden="true">
+          <div>排名</div>
+          <div>机场品牌</div>
+          <div>入门价格</div>
+          <div>月流量</div>
+          <div>每GB成本</div>
+          <div>操作</div>
+        </div>
+
+        {topSix.map((b) => {
+          const starter = getStarterPlan(b.slug);
+          return (
+            <div class={`ledger-row ${b.rank === 1 ? 'is-top1' : ''}`}>
+              <div class="lr-rank tabular">{String(b.rank).padStart(2, '0')}</div>
+              <div class="lr-brand">
+                <BrandMark slug={b.slug} name={b.name} size={32} />
+                <div class="lr-brand-text">
+                  <a href={`/brands/${b.slug}/`} class="lr-name">{b.name}</a>
+                  <div class="lr-tag">{b.tagline}</div>
+                </div>
+              </div>
+              <div class="lr-price tabular">
+                {starter ? formatPriceWithCycle(starter.price, starter.billingCycle, starter.billingLabel) : '暂未公布'}
+              </div>
+              <div class="lr-traffic tabular">
+                {formatTrafficDisplay(starter)}
+              </div>
+              <div class="lr-pergb mono">
+                {starter ? calcCostPerGb(starter.price, starter.trafficGb, starter.multiplier) : '—'}
+              </div>
+              <div class="lr-actions">
+                <button type="button" class="btn-compare-lite" data-add-compare={b.slug}>+ 加入对比</button>
+                {b.reviewSlug && <a href={`/reviews/${b.reviewSlug}/`} class="btn-review-link">查看评测</a>}
+                <a href={b.registerUrl} target="_blank" rel="sponsored noopener noreferrer" class="btn btn-primary btn-sm">官网入口</a>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 快狸深蓝光学玻璃专题 -->
+  <section class="kuaili-deep-section">
+    <div class="prism-bg" aria-hidden="true">
+      <svg viewBox="0 0 1440 560" preserveAspectRatio="xMidYMid slice" fill="none">
+        <defs>
+          <linearGradient id="prismRay" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#3684FF" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#0D9488" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="prismBeam" x1="0" y1="0.5" x2="1" y2="0.5">
+            <stop offset="0%" stop-color="#3684FF" stop-opacity="0" />
+            <stop offset="50%" stop-color="#60A5FA" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#0D9488" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <polygon points="1080,50 1310,410 860,410" fill="url(#prismRay)" stroke="#3684FF" stroke-opacity="0.4" stroke-width="1.5" />
+        <polygon points="1130,115 1255,345 995,345" fill="none" stroke="#93C5FD" stroke-opacity="0.25" stroke-width="1" />
+        <path d="M560 320L1065 215L1440 315" stroke="url(#prismBeam)" stroke-width="2.5" />
+        <path d="M680 410L1090 250L1440 430" stroke="url(#prismBeam)" stroke-width="1.5" />
+      </svg>
+    </div>
+
+    <div class="container kuaili-deep-inner">
+      <div class="kd-grid">
+        <div class="kd-left">
+          <div class="kd-brand-head">
+            <BrandMark slug="kuaili" name="快狸" size={40} />
+            <span class="kd-badge">TOP 01 编辑推荐</span>
+          </div>
+          <h2>快狸套餐怎么选？</h2>
+          <p class="kd-sub">从每月15元的轻量订阅，到长期流量储备，比较不同套餐的费用和使用条件。</p>
+
+          <dl class="kd-specs">
+            <div><dt>入门价格</dt><dd>月付 ¥15 起</dd></div>
+            <div><dt>线路与倍率</dt><dd>IEPL / IPLC 专线 · 1 倍倍率</dd></div>
+            <div><dt>设备限制</dt><dd>不限设备同时在线</dd></div>
+            <div><dt>适用场景</dt><dd>日常办公、AI 工具与高清影音</dd></div>
+          </dl>
+
+          <div class="kd-quick-guide">
+            <div class="kqg-title">按需求快速匹配</div>
+            <div class="kqg-grid">
+              <div><strong>轻量使用：</strong>月狸 66GB</div>
+              <div><strong>日常均衡：</strong>小狸 150GB</div>
+              <div><strong>长期轻量：</strong>森狸年付</div>
+              <div><strong>备用流量：</strong>狸王不限时</div>
+            </div>
+          </div>
+
+          <div class="kd-coupon-bar">
+            <span>专属优惠码（周期套餐 8 折）：</span>
+            <code class="mono" id="kl-code">kl888</code>
+            <button type="button" class="btn-copy" id="copy-kl-code">复制优惠码</button>
+          </div>
+
+          <div class="kd-actions">
+            <a href={kuaili.registerUrl} target="_blank" rel="sponsored noopener noreferrer" class="btn btn-bright">前往快狸官网</a>
+            <a href="/reviews/kuaili-review/" class="btn btn-glass">阅读完整评测</a>
+          </div>
+        </div>
+
+        <div class="kd-right">
+          <div class="kd-cards">
+            <div class="kd-card">
+              <span class="kd-tier">轻量月付</span>
+              <h3>月狸</h3>
+              <div class="kd-price mono">¥15<span>/月</span></div>
+              <div class="kd-meta">66GB · 8折参考价 ¥12/月</div>
+              <p>每 30 天刷新，全节点 1 倍倍率，适合基础网页与 AI 工具。</p>
+            </div>
+
+            <div class="kd-card is-featured">
+              <span class="kd-tier is-teal">日常均衡推荐</span>
+              <h3>小狸</h3>
+              <div class="kd-price mono">¥22<span>/月</span></div>
+              <div class="kd-meta">150GB · 8折参考价 ¥17.60/月</div>
+              <p>兼顾日常办公、高清影音与多设备在线，支持月/季/半年/年付。</p>
+            </div>
+
+            <div class="kd-card">
+              <span class="kd-tier">年度省心</span>
+              <h3>森狸</h3>
+              <div class="kd-price mono">¥120<span>/年</span></div>
+              <div class="kd-meta">每30天 66GB · 折合 ¥10/月 · 8折 ¥96/年</div>
+              <p>原价对比月狸全年省 ¥60；若两款均用 8 折，年省 ¥48。</p>
+            </div>
+
+            <div class="kd-card">
+              <span class="kd-tier">永久流量储备</span>
+              <h3>狸王 100G</h3>
+              <div class="kd-price mono">¥99<span>/一次性</span></div>
+              <div class="kd-meta">100GB 总流量 · 不按月重置</div>
+              <p>IPLC 专线储备包，优惠码适用范围以结算页面为准。</p>
+            </div>
+          </div>
+
+          <div class="kd-foot-notes">
+            <p>购买说明：美国静态家宽套餐为 ¥700/500GB，购买前请确认计费周期、流量重置及续费条件；一次性套餐与定制套餐优惠适用范围以结算页面为准。</p>
+            <div class="kd-foot-links">
+              <a href="/brands/kuaili/">查看全部套餐 →</a>
+              <a href="/tools/#tool-plan-cost">套餐费用计算 →</a>
+              <a href="/coupons/">优惠适用条件 →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 全部品牌数据库 -->
+  <section id="brand-database" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">全部 {BRANDS.length} 家品牌数据库</h2>
+          <p class="section-desc">支持按品牌名称、价格、周期、流量、线路、设备、重置方式与优惠码检索，并支持多维度排序。</p>
+        </div>
+        <a href="/brands/" class="more-link">打开独立查询页 →</a>
+      </div>
+      <BrandExplorer idPrefix="home-bx" compact={true} />
+    </div>
+  </section>
+
+  <!-- 05 套餐价格查询 -->
+  <section class="section section-ice section-bordered">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">套餐价格与周期查询</h2>
+          <p class="section-desc">严格区分月付、年付与一次性周期，按预算档位精准筛选实际应付金额。</p>
+        </div>
+        <a href="/pricing/" class="more-link">完整套餐页面 →</a>
+      </div>
+      <PlanExplorer idPrefix="home-px" />
+    </div>
+  </section>
+
+  <!-- 06 多品牌自由对比 -->
+  <section class="section section-bordered">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">多品牌自由对比</h2>
+          <p class="section-desc">选择 2 至 4 家品牌，并排对照首付金额、折算月均、年化支出、流量倍率与每 GB 成本。</p>
+        </div>
+        <a href="/compare/" class="more-link">独立对比页面 →</a>
+      </div>
+      <BrandCompare idPrefix="home-cmp" />
+    </div>
+  </section>
+
+  <!-- 07 按预算与设备选择 -->
+  <section class="section section-ice section-bordered">
+    <div class="container grid-2">
+      <div>
+        <h2 class="section-title">按预算选择</h2>
+        <p class="section-desc">根据月度支出上限匹配合适的计费周期与流量档位。</p>
+        <div class="clean-list">
+          <a href="/budget/under-10-yuan-plans/" class="clean-row">
+            <strong>10 元以内预算</strong>
+            <span>多为年付折算方案（如光年梯 ¥89/年、暮光加速 ¥109/年），需核对全年实付与退款条件。</span>
+          </a>
+          <a href="/budget/20-yuan-budget-traffic/" class="clean-row">
+            <strong>10–20 元主流月付</strong>
+            <span>月度 66–150GB 区间，涵盖快狸月狸、极连云、光年梯、光速云、逐光云与暮光加速基础版。</span>
+          </a>
+          <a href="/budget/over-30-yuan-plans/" class="clean-row">
+            <strong>30 元以上及大流量</strong>
+            <span>覆盖 240GB–1TB 月度流量、团队多设备共享及静态住宅 IP 定制需求。</span>
+          </a>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="section-title">按设备与客户端选择</h2>
+        <p class="section-desc">先确认客户端软件与系统芯片架构，再对应核对服务商协议支持。</p>
+        <div class="clean-list">
+          {DEVICE_GUIDES.map((d) => (
+            <a href={d.articleHref} class="clean-row">
+              <div class="cr-head">
+                <strong>{d.os}</strong>
+                <span class="badge badge-blue">{d.recommendedClients.join(' / ')}</span>
+              </div>
+              <span>{d.keyPoints}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 八大实用工具 -->
+  <section class="section section-bordered">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">八大实用计算与记录工具</h2>
+          <p class="section-desc">覆盖周期折算、单 GB 成本、流量倍率、需求估算、十进制带宽换算与本地延迟记录。</p>
+        </div>
+        <a href="/tools/" class="btn btn-primary">进入完整工具箱</a>
+      </div>
+      <div class="grid-4">
+        {TOOLS.map((t) => (
+          <a href={`/tools/#tool-${t.id}`} class="tool-tile">
+            <span class="tool-tile-num mono">{t.number}</span>
+            <h3>{t.name}</h3>
+            <p>{t.shortDesc}</p>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 知识百科、故障排查与更新记录 -->
+  <section class="section section-ice section-bordered">
+    <div class="container grid-3">
+      <div>
+        <div class="col-head">
+          <h2>网络百科</h2>
+          <a href="/knowledge/">全部 →</a>
+        </div>
+        <div class="clean-list">
+          {knowledgeArticles.map((a) => (
+            <a href={getArticleHref(a)} class="clean-row">
+              <strong>{a.data.title}</strong>
+              <span>{a.data.directAnswer}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div class="col-head">
+          <h2>故障排查</h2>
+          <a href="/troubleshooting/">全部 →</a>
+        </div>
+        <div class="clean-list">
+          {troubleshootArticles.map((a) => (
+            <a href={getArticleHref(a)} class="clean-row">
+              <strong>{a.data.title}</strong>
+              <span>{a.data.directAnswer}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div class="col-head">
+          <h2>最新指南与更新记录</h2>
+          <a href="/updates/">核查日志 →</a>
+        </div>
+        <div class="clean-list">
+          {latestArticles.slice(0, 2).map((a) => (
+            <a href={getArticleHref(a)} class="clean-row">
+              <div class="cr-head">
+                <span class="badge badge-blue">{a.data.categoryName}</span>
+                <span class="mono" style="font-size:12px;">{a.data.updatedAt}</span>
+              </div>
+              <strong>{a.data.title}</strong>
+            </a>
+          ))}
+          {UPDATES.slice(0, 2).map((u) => (
+            <div class="clean-row">
+              <div class="cr-head">
+                <span class="badge badge-teal">{u.typeLabel}</span>
+                <span class="mono" style="font-size:12px;">{u.date}</span>
+              </div>
+              <strong>{u.summary}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script type="application/json" id="hero-search-data" set:html={JSON.stringify(searchSuggestIndex)} />
+
+<script is:inline>
+  (() => {
+    const copyBtn = document.getElementById('copy-kl-code');
+    copyBtn?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText('kl888');
+        copyBtn.textContent = '已复制 kl888';
+        setTimeout(() => {
+          copyBtn.textContent = '复制优惠码';
+        }, 1800);
+      } catch {
+        const codeEl = document.getElementById('kl-code');
+        if (codeEl) {
+          const range = document.createRange();
+          range.selectNodeContents(codeEl);
+          window.getSelection()?.removeAllRanges();
+          window.getSelection()?.addRange(range);
+        }
+        copyBtn.textContent = '请手动复制 kl888';
+      }
+    });
+
+    const input = document.getElementById('home-search-input');
+    const panel = document.getElementById('hero-suggest-panel');
+    const raw = document.getElementById('hero-search-data')?.textContent || '{}';
+    const data = JSON.parse(raw);
+
+    const groups = [
+      ['brands', '品牌'],
+      ['plans', '套餐'],
+      ['reviews', '评测'],
+      ['guides', '使用指南'],
+      ['troubleshooting', '故障排查'],
+    ];
+
+    function renderSuggest(q) {
+      if (!panel) return;
+      const term = q.trim().toLowerCase();
+      if (!term) {
+        panel.hidden = true;
+        return;
+      }
+      let html = '';
+      let total = 0;
+      for (const [key, label] of groups) {
+        const list = (data[key] || [])
+          .filter((item) => `${item.title} ${item.sub}`.toLowerCase().includes(term))
+          .slice(0, 3);
+        if (list.length > 0) {
+          total += list.length;
+          html += `<div class="sg-group"><div class="sg-title">${label}</div>${list
+            .map(
+              (item) =>
+                `<a href="${item.href}" class="sg-item" role="option"><strong>${item.title}</strong><span>${item.sub}</span></a>`
+            )
+            .join('')}</div>`;
+        }
+      }
+      if (total === 0) {
+        html = `<div class="sg-empty">未找到直接匹配项，按回车或点击「查询」使用全站搜索。</div>`;
+      }
+      panel.innerHTML = html;
+      panel.hidden = false;
+    }
+
+    input?.addEventListener('input', (e) => renderSuggest(e.target.value));
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.hero-search-wrap') && panel) panel.hidden = true;
+    });
+  })();
+</script>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .hero-stage {
+    position: relative;
+    min-height: 610px;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(135deg, #FFFFFF 0%, #F5F9FF 55%, #EDF5FF 100%);
+    overflow: hidden;
+  }
+  .hero-visual-layer {
+    position: absolute;
+    top: 24px;
+    bottom: 24px;
+    right: 0;
+    left: 0;
+    z-index: 0;
+    pointer-events: none;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .hero-bg-picture {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .hero-bg-img {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    max-height: 540px;
+    object-fit: contain;
+    object-position: right center;
+  }
+  .hero-inner {
+    position: relative;
+    z-index: 2;
+    padding-block: 52px;
+  }
+  .hero-copy {
+    width: 45%;
+    max-width: 600px;
+  }
+  .hero-year-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--brand);
+    margin-bottom: 14px;
+  }
+  .year-bar {
+    width: 3px;
+    height: 16px;
+    background: var(--brand);
+    border-radius: 2px;
+  }
+  .hero-copy h1 {
+    margin: 0 0 12px;
+    font-size: clamp(36px, 4.4vw, 62px);
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .hero-slogan {
+    margin: 0 0 26px;
+    font-size: clamp(20px, 2vw, 26px);
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+  .hero-search-wrap {
+    position: relative;
+    max-width: 560px;
+  }
+  .hero-search-box {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 16px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #D5E0F0;
+    border-radius: 12px;
+    box-shadow: var(--shadow-md);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .hero-search-box:focus-within {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(21, 94, 239, 0.12), var(--shadow-md);
+  }
+  .hs-icon {
+    color: var(--ink-soft);
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .hero-search-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    color: var(--ink);
+    min-width: 0;
+  }
+  .hero-search-input:focus {
+    outline: none;
+  }
+  .hero-search-btn {
+    height: 50px;
+    padding-inline: 24px;
+    border-radius: 9px;
+  }
+  .suggest-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    padding: 10px;
+    z-index: 40;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+  :global(.sg-group) { margin-bottom: 8px; }
+  :global(.sg-title) { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); padding: 4px 10px; }
+  :global(.sg-item) { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; color: var(--ink); font-size: 13.5px; }
+  :global(.sg-item:hover) { background: var(--bg-ice); text-decoration: none; }
+  :global(.sg-item span) { color: var(--ink-soft); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+  :global(.sg-empty) { padding: 12px; font-size: 13.5px; color: var(--ink-muted); }
+  .hot-queries {
+    margin-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 13.5px;
+  }
+  .hot-queries a { color: var(--ink-muted); }
+  .hot-queries a:hover { color: var(--brand); }
+  .hero-mobile-lens {
+    display: none;
+    margin-top: 20px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .hero-stats-line {
+    margin-top: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 18px;
+  }
+  .hsl-item { display: inline-flex; align-items: baseline; gap: 6px; }
+  .hsl-item strong { font-size: 26px; font-weight: 800; color: var(--brand); }
+  .hsl-item span { font-size: 13.5px; color: var(--ink-muted); }
+  .hsl-sep { width: 1px; height: 18px; background: var(--border-strong); }
+  .more-link { font-weight: 600; font-size: 14.5px; }
+
+  /* 热门机场对比横向账本 */
+  .ledger-wrap {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .ledger-head {
+    display: grid;
+    grid-template-columns: 56px 1.6fr 130px 120px 120px 250px;
+    gap: 16px;
+    padding: 12px 22px;
+    background: var(--bg-ice);
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+  .ledger-row {
+    display: grid;
+    grid-template-columns: 56px 1.6fr 130px 120px 120px 250px;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ledger-row:last-child { border-bottom: none; }
+  .ledger-row.is-top1 { background: var(--bg-ice-soft); }
+  .lr-rank { font-size: 18px; font-weight: 700; color: var(--ink-soft); }
+  .ledger-row.is-top1 .lr-rank { color: var(--brand); }
+  .lr-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .lr-brand-text { min-width: 0; }
+  .lr-name { font-size: 20px; font-weight: 700; color: var(--ink); }
+  .lr-tag { font-size: 13px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lr-price { font-size: 19px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .lr-traffic, .lr-pergb { font-size: 14.5px; color: var(--ink-muted); white-space: nowrap; }
+  .lr-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; white-space: nowrap; }
+  .btn-compare-lite {
+    min-height: 36px;
+    padding: 6px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-compare-lite:hover { border-color: var(--brand); color: var(--brand); }
+  .btn-compare-lite.is-added { background: var(--bg-ice); border-color: var(--brand); color: var(--brand); }
+  .btn-review-link { font-size: 13.5px; font-weight: 600; color: var(--ink-muted); padding: 4px 6px; }
+  .btn-review-link:hover { color: var(--brand); }
+  .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+
+  /* 快狸深蓝光学玻璃专题 */
+  .kuaili-deep-section {
+    position: relative;
+    background: var(--deep);
+    color: #FFFFFF;
+    padding-block: 68px;
+    overflow: hidden;
+  }
+  .prism-bg { position: absolute; inset: 0; pointer-events: none; opacity: 0.95; }
+  .kuaili-deep-inner { position: relative; z-index: 2; }
+  .kd-grid { display: grid; grid-template-columns: 0.95fr 1.15fr; gap: 40px; align-items: start; }
+  .kd-brand-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .kd-badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(54, 132, 255, 0.22);
+    border: 1px solid rgba(54, 132, 255, 0.45);
+    color: #93C5FD;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .kd-left h2 { margin: 0 0 12px; font-size: clamp(28px, 3.4vw, 40px); color: #FFFFFF; }
+  .kd-sub { margin: 0 0 22px; color: #CBD5E1; font-size: 16px; }
+  .kd-specs { margin: 0 0 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .kd-specs dt { font-size: 12px; color: #94A3B8; }
+  .kd-specs dd { margin: 3px 0 0; font-size: 14.5px; font-weight: 600; color: #FFFFFF; }
+  .kd-quick-guide {
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    margin-bottom: 18px;
+  }
+  .kqg-title { font-size: 12px; font-weight: 700; color: #93C5FD; margin-bottom: 8px; }
+  .kqg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 13.5px; color: #E2E8F0; }
+  .kd-coupon-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    margin-bottom: 20px;
+    font-size: 14px;
+    color: #E2E8F0;
+  }
+  .kd-coupon-bar code { font-size: 16px; font-weight: 700; color: #5EEAD4; }
+  .btn-copy {
+    margin-left: auto;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .kd-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn-bright { background: var(--brand-bright); color: #FFFFFF; }
+  .btn-bright:hover { background: #2563EB; }
+  .btn-glass { background: rgba(255, 255, 255, 0.10); border-color: rgba(255, 255, 255, 0.24); color: #FFFFFF; }
+  .kd-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .kd-card {
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+  }
+  .kd-card.is-featured {
+    background: rgba(54, 132, 255, 0.22);
+    border-color: rgba(147, 197, 253, 0.8);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  }
+  .kd-tier { font-size: 12px; font-weight: 600; color: #93C5FD; }
+  .kd-tier.is-teal { color: #5EEAD4; }
+  .kd-card h3 { margin: 6px 0; font-size: 20px; color: #FFFFFF; }
+  .kd-price { font-size: 30px; font-weight: 700; color: #FFFFFF; }
+  .kd-price span { font-size: 14px; font-weight: 400; color: #CBD5E1; }
+  .kd-meta { font-size: 13px; color: #5EEAD4; margin: 6px 0 8px; }
+  .kd-card p { margin: 0; font-size: 13.5px; color: #CBD5E1; }
+  .kd-foot-notes { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 13px; color: #94A3B8; }
+  .kd-foot-notes p { margin: 0 0 10px; }
+  .kd-foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
+  .kd-foot-links a { color: #93C5FD; font-weight: 600; }
+
+  .clean-list { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); overflow: hidden; margin-top: 16px; }
+  .clean-row { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; color: var(--ink); }
+  .clean-row:last-child { border-bottom: none; }
+  a.clean-row:hover { background: var(--bg-ice-soft); text-decoration: none; }
+  .clean-row span { font-size: 13.5px; color: var(--ink-muted); }
+  .cr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tool-tile { padding: 20px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--ink); }
+  .tool-tile:hover { border-color: var(--brand); text-decoration: none; }
+  .tool-tile-num { font-size: 13px; font-weight: 700; color: var(--brand); }
+  .tool-tile h3 { margin: 8px 0 6px; font-size: 17px; }
+  .tool-tile p { margin: 0; font-size: 13.5px; color: var(--ink-muted); }
+  .col-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .col-head h2 { margin: 0; font-size: 20px; }
+
+  @media (max-width: 1120px) {
+    .ledger-head { display: none; }
+    .ledger-row { grid-template-columns: 40px 1.4fr 110px 100px auto; }
+    .lr-pergb { display: none; }
+    .kd-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .hero-stage { min-height: auto; }
+    .hero-visual-layer { display: none; }
+    .hero-copy { width: 100%; }
+    .hero-mobile-lens { display: block; }
+    .hero-search-box { height: 58px; }
+    .hero-search-btn { height: 46px; padding-inline: 18px; }
+    .ledger-row { grid-template-columns: 32px 1fr auto; gap: 10px 12px; padding: 14px; }
+    .lr-tag, .lr-traffic, .lr-pergb { display: none; }
+    .lr-actions { grid-column: 1 / -1; justify-content: flex-start; }
+    .kd-cards, .kd-specs, .kqg-grid { grid-template-columns: 1fr; }
+  }
+</style>

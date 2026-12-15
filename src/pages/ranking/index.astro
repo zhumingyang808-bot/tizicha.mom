@@ -1,0 +1,94 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { BRANDS } from '@/data/brands';
+import { SITE } from '@/data/site';
+import { getStarterPlan, formatPriceWithCycle, calcCostPerGb } from '@/utils/format';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '机场排行榜' }];
+const itemListJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: '梯子查机场推荐排行榜',
+  numberOfItems: BRANDS.length,
+  itemListElement: BRANDS.map((b) => ({
+    '@type': 'ListItem',
+    position: b.rank,
+    name: b.name,
+    url: `${SITE.url}/brands/${b.slug}/`,
+  })),
+};
+---
+
+<BaseLayout
+  title={`机场排行榜 - 30家机场编辑推荐排序与参数总览 - ${SITE.name}`}
+  description="展示梯子查收录的 30 家机场品牌编辑推荐排序、入门价格、流量配额、优惠码与官网直达入口。"
+  canonicalPath="/ranking/"
+  jsonLd={[
+    buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '机场排行榜', url: '/ranking/' }]),
+    itemListJsonLd,
+  ]}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">编辑推荐排序</div>
+          <h1 class="section-title">机场排行榜（全 {BRANDS.length} 家品牌）</h1>
+          <p class="section-desc">
+            前六名为编辑推荐顺序（快狸、极连云、光年梯、大佬云、光速云、暮光加速），其余品牌按建库收录顺序固定展示。排序依据公开套餐完整性与适用场景整理，非实时测速排名。
+          </p>
+        </div>
+        <a href="/methodology/" class="btn btn-secondary">查看排序与评测方法</a>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>排名</th>
+              <th>品牌名称</th>
+              <th>定位与特色</th>
+              <th>入门套餐</th>
+              <th>流量额度</th>
+              <th>每GB参考</th>
+              <th>优惠码</th>
+              <th>核查日期</th>
+              <th>直达</th>
+            </tr>
+          </thead>
+          <tbody>
+            {BRANDS.map((b) => {
+              const starter = getStarterPlan(b.slug);
+              return (
+                <tr>
+                  <td>
+                    <span class={`badge ${b.isTopSix ? 'badge-blue' : 'badge-neutral'} mono`}>
+                      #{String(b.rank).padStart(2, '0')}
+                    </span>
+                  </td>
+                  <td><a href={`/brands/${b.slug}/`}><strong>{b.name}</strong></a></td>
+                  <td>{b.tagline}</td>
+                  <td class="mono">{starter ? formatPriceWithCycle(starter.price, starter.billingCycle, starter.billingLabel) : '暂未公布'}</td>
+                  <td>{starter?.trafficLabel ?? '暂未公布'}</td>
+                  <td class="mono">{starter ? calcCostPerGb(starter.price, starter.trafficGb, starter.multiplier) : '暂未公布'}</td>
+                  <td>{b.couponCode ? <span class="badge badge-teal mono">{b.couponCode}</span> : '暂无'}</td>
+                  <td class="mono">{b.lastChecked}</td>
+                  <td>
+                    <a href={b.registerUrl} target="_blank" rel="sponsored noopener noreferrer" class="btn btn-primary btn-xs">官网</a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .btn-xs { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+</style>

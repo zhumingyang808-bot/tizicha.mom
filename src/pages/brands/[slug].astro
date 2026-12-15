@@ -1,0 +1,207 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { BRANDS } from '@/data/brands';
+import { SITE } from '@/data/site';
+import { getBrandPlans, formatPrice, calcCostPerGb } from '@/utils/format';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+export function getStaticPaths() {
+  return BRANDS.map((brand) => ({
+    params: { slug: brand.slug },
+    props: { brand },
+  }));
+}
+
+const { brand } = Astro.props;
+const brandPlans = getBrandPlans(brand.slug);
+const crumbs = [
+  { name: '品牌查询', href: '/brands/' },
+  { name: brand.name },
+];
+---
+
+<BaseLayout
+  title={`${brand.name}怎么样？套餐价格、优惠码与官网入口档案 - ${SITE.name}`}
+  description={`${brand.name}品牌档案：${brand.tagline}。查看最新套餐价格、优惠码 ${brand.couponCode ?? '无'}、线路协议说明及购买注意事项。`}
+  canonicalPath={`/brands/${brand.slug}/`}
+  noindex={!brand.indexable}
+  jsonLd={[
+    buildBreadcrumbJsonLd([
+      { name: '首页', url: '/' },
+      { name: '品牌查询', url: '/brands/' },
+      { name: brand.name, url: `/brands/${brand.slug}/` },
+    ]),
+  ]}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+
+      <header class="brand-hero surface">
+        <div class="brand-hero-main">
+          <div class="brand-badges">
+            <span class={`badge ${brand.isTopSix ? 'badge-blue' : 'badge-neutral'} mono`}>
+              推荐序号 #{String(brand.rank).padStart(2, '0')}
+            </span>
+            {brand.foundedYear && <span class="badge badge-neutral">成立于 {brand.foundedYear}</span>}
+            <span class="badge badge-neutral">最近核查：{brand.lastChecked}</span>
+          </div>
+          <h1>{brand.name} 品牌档案</h1>
+          <p class="brand-tagline">{brand.tagline}</p>
+          <p class="brand-desc">{brand.description}</p>
+          <div class="brand-highlights">
+            {brand.highlights.map((h) => (
+              <span class="badge badge-blue">{h}</span>
+            ))}
+          </div>
+        </div>
+
+        <div class="brand-hero-cta">
+          <div class="cta-box">
+            <div class="cta-label">优惠码</div>
+            <div class="cta-code mono">{brand.couponCode ?? '暂无优惠码'}</div>
+            {brand.couponNote && <p class="cta-note">{brand.couponNote}</p>}
+            <a
+              href={brand.registerUrl}
+              target="_blank"
+              rel="sponsored noopener noreferrer"
+              class="btn btn-primary"
+              style="width:100%;"
+            >
+              前往 {brand.name} 官网
+            </a>
+            {brand.inviteCode && (
+              <div class="invite-line mono">邀请码：{brand.inviteCode}</div>
+            )}
+            {brand.reviewSlug && (
+              <a href={`/reviews/${brand.reviewSlug}/`} class="btn btn-secondary" style="width:100%;margin-top:8px;">
+                阅读 {brand.name} 深度评测
+              </a>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div class="specs-grid">
+        <div class="spec-card surface">
+          <span>线路类型</span>
+          <strong>{brand.lineType ?? '暂未公布'}</strong>
+        </div>
+        <div class="spec-card surface">
+          <span>支持协议</span>
+          <strong>{brand.protocols ?? '暂未公布'}</strong>
+        </div>
+        <div class="spec-card surface">
+          <span>流量倍率</span>
+          <strong>{brand.trafficMultiplier ? `${brand.trafficMultiplier} 倍` : '暂未公布'}</strong>
+        </div>
+        <div class="spec-card surface">
+          <span>设备限制</span>
+          <strong>{brand.deviceLimit ?? '暂未公布'}</strong>
+        </div>
+        <div class="spec-card surface">
+          <span>重置周期</span>
+          <strong>{brand.resetCycle ?? '暂未公布'}</strong>
+        </div>
+        <div class="spec-card surface">
+          <span>节点地区</span>
+          <strong>{brand.regions ?? '暂未公布'}</strong>
+        </div>
+      </div>
+
+      <section class="brand-section">
+        <h2>{brand.name} 套餐价格列表</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>套餐名称</th>
+                <th>定位</th>
+                <th>实付价格</th>
+                <th>计费周期</th>
+                <th>流量额度</th>
+                <th>每GB参考</th>
+                <th>优惠 / 备注</th>
+              </tr>
+            </thead>
+            <tbody>
+              {brandPlans.map((p) => (
+                <tr>
+                  <td><strong>{p.name}</strong></td>
+                  <td>{p.tierLabel}</td>
+                  <td class="mono"><strong>{formatPrice(p.price)}</strong></td>
+                  <td>{p.billingLabel}</td>
+                  <td>{p.trafficLabel}</td>
+                  <td class="mono">{calcCostPerGb(p.price, p.trafficGb, p.multiplier)}</td>
+                  <td>{p.discountLabel ?? p.note ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="brand-section grid-2">
+        <div class="surface info-box">
+          <h2>购买注意事项</h2>
+          <ul>
+            {brand.purchaseNotes.map((n) => <li>{n}</li>)}
+            <li>资料来源：{brand.source}（最近核查：{brand.lastChecked}）</li>
+          </ul>
+        </div>
+        <div class="surface info-box">
+          <h2>适用场景与工具跳转</h2>
+          <p>适用场景：{brand.scenarios.join('、')}</p>
+          <div class="tool-links">
+            <a href="/compare/" class="btn btn-secondary">与其他品牌对比</a>
+            <a href="/tools/#tool-cost-per-gb" class="btn btn-ghost">每 GB 成本计算器</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .brand-hero {
+    padding: 28px;
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr;
+    gap: 28px;
+    margin-bottom: 22px;
+  }
+  .brand-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .brand-hero h1 { margin: 0 0 8px; font-size: clamp(24px, 3vw, 32px); }
+  .brand-tagline { margin: 0 0 10px; font-weight: 600; color: var(--brand); font-size: 16px; }
+  .brand-desc { margin: 0 0 16px; color: var(--ink-muted); }
+  .brand-highlights { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cta-box {
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 20px;
+  }
+  .cta-label { font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+  .cta-code { font-size: 22px; font-weight: 700; margin: 4px 0 8px; color: var(--ink); }
+  .cta-note { font-size: 12.5px; color: var(--ink-muted); margin: 0 0 14px; }
+  .invite-line { margin-top: 10px; font-size: 12px; color: var(--ink-soft); text-align: center; }
+  .specs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .spec-card { padding: 16px; }
+  .spec-card span { display: block; font-size: 12px; color: var(--ink-soft); margin-bottom: 4px; }
+  .spec-card strong { font-size: 14.5px; }
+  .brand-section { margin-top: 28px; }
+  .brand-section h2 { margin: 0 0 14px; font-size: 20px; }
+  .info-box { padding: 22px; }
+  .info-box ul { margin: 0; padding-left: 20px; color: var(--ink-muted); }
+  .info-box li { margin-bottom: 8px; }
+  .tool-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  @media (max-width: 900px) {
+    .brand-hero, .specs-grid { grid-template-columns: 1fr; }
+  }
+</style>

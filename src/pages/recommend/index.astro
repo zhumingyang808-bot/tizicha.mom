@@ -1,0 +1,81 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { BRANDS } from '@/data/brands';
+import { SITE } from '@/data/site';
+import { getStarterPlan, formatPriceWithCycle, calcCostPerGb } from '@/utils/format';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const topSix = BRANDS.filter((b) => b.isTopSix);
+const crumbs = [{ name: '梯子推荐' }];
+---
+
+<BaseLayout
+  title={`梯子推荐 - 2026–2027按场景与预算选购入口 - ${SITE.name}`}
+  description="按轻量入门、日常均衡、年付省心、一次性不限时与大流量场景整理梯子推荐入口与关键核对条件。"
+  canonicalPath="/recommend/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '梯子推荐', url: '/recommend/' }])]}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">场景化选购推荐</div>
+          <h1 class="section-title">2026–2027 梯子推荐与选型入口</h1>
+          <p class="section-desc">
+            以下推荐基于编辑推荐排序与各品牌公开套餐参数整理，按不同使用预算与计费偏好划分参考入口。
+          </p>
+        </div>
+        <a href="/compare/" class="btn btn-primary">多品牌自由对比</a>
+      </div>
+
+      <div class="grid-3">
+        {topSix.map((b) => {
+          const starter = getStarterPlan(b.slug);
+          return (
+            <article class="rec-card surface">
+              <div class="rec-head">
+                <span class="badge badge-blue mono">编辑推荐 #{String(b.rank).padStart(2, '0')}</span>
+                {b.couponCode && <span class="badge badge-teal mono">码: {b.couponCode}</span>}
+              </div>
+              <h2><a href={`/brands/${b.slug}/`}>{b.name}</a></h2>
+              <p class="rec-tag">{b.tagline}</p>
+              <dl class="rec-dl">
+                <div><dt>入门套餐</dt><dd class="mono">{starter ? formatPriceWithCycle(starter.price, starter.billingCycle, starter.billingLabel) : '暂未公布'}</dd></div>
+                <div><dt>流量额度</dt><dd>{starter?.trafficLabel ?? '暂未公布'}</dd></div>
+                <div><dt>每 GB 成本</dt><dd class="mono">{starter ? calcCostPerGb(starter.price, starter.trafficGb, starter.multiplier) : '暂未公布'}</dd></div>
+                <div><dt>线路特点</dt><dd>{b.lineType ?? '暂未公布'}</dd></div>
+              </dl>
+              <div class="rec-actions">
+                <a href={`/brands/${b.slug}/`} class="btn btn-secondary">品牌档案</a>
+                {b.reviewSlug && <a href={`/reviews/${b.reviewSlug}/`} class="btn btn-ghost">深度评测</a>}
+                <a href={b.registerUrl} target="_blank" rel="sponsored noopener noreferrer" class="btn btn-primary">官网</a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div class="next-box surface">
+        <h2>不确定该选哪一档？</h2>
+        <p>可先通过 <a href="/guides/2026-2027-ladder-buying-guide/">2026–2027 梯子选购指南</a> 明确自身流量与设备需求，或使用 <a href="/tools/#tool-monthly-demand">月流量需求估算器</a> 核算配额。</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .rec-card { padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .rec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .rec-card h2 { margin: 0; font-size: 21px; }
+  .rec-card h2 a { color: var(--ink); }
+  .rec-tag { margin: 0; font-size: 14px; color: var(--ink-muted); }
+  .rec-dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; background: var(--bg); border-radius: var(--radius-sm); }
+  .rec-dl dt { font-size: 11.5px; color: var(--ink-soft); }
+  .rec-dl dd { margin: 2px 0 0; font-size: 13.5px; font-weight: 600; }
+  .rec-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+  .next-box { margin-top: 32px; padding: 22px; }
+  .next-box h2 { margin: 0 0 8px; font-size: 18px; }
+  .next-box p { margin: 0; color: var(--ink-muted); }
+</style>

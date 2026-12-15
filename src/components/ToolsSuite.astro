@@ -1,0 +1,813 @@
+---
+import { TOOLS } from '@/data/tools';
+import BrandCompare from '@/components/BrandCompare.astro';
+---
+
+<div class="tools-suite">
+  <div class="tools-stack">
+    <!-- 01 套餐费用计算器：月付/季付/半年/年度支出对比柱状图 -->
+    <section id="tool-plan-cost" class="tool-panel surface">
+      <div class="tool-split">
+        <div class="tool-left">
+          <div class="tool-num mono">01</div>
+          <h3>{TOOLS[0].name}</h3>
+          <p class="tool-desc">{TOOLS[0].description}</p>
+          <div class="tool-inputs grid-2">
+            <div>
+              <label for="t1-price">实付金额（元）</label>
+              <input id="t1-price" type="number" min="0.01" step="0.01" value="109" class="input" />
+            </div>
+            <div>
+              <label for="t1-months">计费周期</label>
+              <select id="t1-months" class="select">
+                <option value="1">月付（1 个月）</option>
+                <option value="3">季付（3 个月）</option>
+                <option value="6">半年付（6 个月）</option>
+                <option value="12" selected>年付（12 个月）</option>
+              </select>
+            </div>
+          </div>
+          <div id="t1-out" class="tool-output"></div>
+        </div>
+        <div class="tool-viz">
+          <div class="viz-title">折算各周期参考支出柱状对比</div>
+          <div id="t1-bars" class="bar-chart"></div>
+        </div>
+      </div>
+      <details class="tool-meta">
+        <summary>计算公式、算例、使用限制与常见问题</summary>
+        <p><strong>公式：</strong>{TOOLS[0].formula}</p>
+        <p><strong>算例：</strong>{TOOLS[0].example}</p>
+        <p><strong>限制：</strong>{TOOLS[0].limits}</p>
+        {TOOLS[0].faq.map((f) => <p><strong>问：{f.q}</strong><br />答：{f.a}</p>)}
+        <p><strong>关联文章：</strong>{TOOLS[0].relatedArticles.map((a, i) => (<>{i > 0 && ' · '}<a href={a.href}>{a.title}</a></>))}</p>
+      </details>
+    </section>
+
+    <!-- 02 每GB成本计算器：单位流量成本比较条 -->
+    <section id="tool-cost-per-gb" class="tool-panel surface">
+      <div class="tool-split">
+        <div class="tool-left">
+          <div class="tool-num mono">02</div>
+          <h3>{TOOLS[1].name}</h3>
+          <p class="tool-desc">{TOOLS[1].description}</p>
+          <div class="tool-inputs grid-3">
+            <div>
+              <label for="t2-price">套餐价格（元）</label>
+              <input id="t2-price" type="number" min="0.01" step="0.01" value="20" class="input" />
+            </div>
+            <div>
+              <label for="t2-gb">标称流量（GB）</label>
+              <input id="t2-gb" type="number" min="1" step="1" value="120" class="input" />
+            </div>
+            <div>
+              <label for="t2-mult">节点倍率</label>
+              <input id="t2-mult" type="number" min="0.1" step="0.1" value="1" class="input" />
+            </div>
+          </div>
+          <div id="t2-out" class="tool-output"></div>
+        </div>
+        <div class="tool-viz">
+          <div class="viz-title">单 GB 成本横向参考条（元/GB）</div>
+          <div id="t2-bars" class="cost-bars"></div>
+        </div>
+      </div>
+      <details class="tool-meta">
+        <summary>计算公式、算例、使用限制与常见问题</summary>
+        <p><strong>公式：</strong>{TOOLS[1].formula}</p>
+        <p><strong>算例：</strong>{TOOLS[1].example}</p>
+        <p><strong>限制：</strong>{TOOLS[1].limits}</p>
+        {TOOLS[1].faq.map((f) => <p><strong>问：{f.q}</strong><br />答：{f.a}</p>)}
+        <p><strong>关联文章：</strong>{TOOLS[1].relatedArticles.map((a, i) => (<>{i > 0 && ' · '}<a href={a.href}>{a.title}</a></>))}</p>
+      </details>
+    </section>
+
+    <!-- 03 流量倍率计算器：实际可用流量环形进度图 -->
+    <section id="tool-multiplier" class="tool-panel surface">
+      <div class="tool-split">
+        <div class="tool-left">
+          <div class="tool-num mono">03</div>
+          <h3>{TOOLS[2].name}</h3>
+          <p class="tool-desc">{TOOLS[2].description}</p>
+          <div class="tool-inputs grid-2">
+            <div>
+              <label for="t3-gb">标称流量（GB）</label>
+              <input id="t3-gb" type="number" min="1" step="1" value="120" class="input" />
+            </div>
+            <div>
+              <label for="t3-mult">节点倍率</label>
+              <input id="t3-mult" type="number" min="0.1" step="0.1" value="2" class="input" />
+            </div>
+          </div>
+          <div id="t3-out" class="tool-output"></div>
+        </div>
+        <div class="tool-viz ring-viz">
+          <div class="viz-title">有效可用流量占比环形图</div>
+          <div class="ring-wrap">
+            <svg viewBox="0 0 140 140" width="140" height="140" aria-hidden="true">
+              <circle cx="70" cy="70" r="54" fill="none" stroke="#EDF5FF" stroke-width="14" />
+              <circle
+                id="t3-ring"
+                cx="70"
+                cy="70"
+                r="54"
+                fill="none"
+                stroke="#155EEF"
+                stroke-width="14"
+                stroke-linecap="round"
+                stroke-dasharray="339.29"
+                stroke-dashoffset="169.6"
+                transform="rotate(-90 70 70)"
+              />
+            </svg>
+            <div class="ring-center">
+              <strong id="t3-pct" class="mono">50%</strong>
+              <span>实际可用</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <details class="tool-meta">
+        <summary>计算公式、算例、使用限制与常见问题</summary>
+        <p><strong>公式：</strong>{TOOLS[2].formula}</p>
+        <p><strong>算例：</strong>{TOOLS[2].example}</p>
+        <p><strong>限制：</strong>{TOOLS[2].limits}</p>
+        {TOOLS[2].faq.map((f) => <p><strong>问：{f.q}</strong><br />答：{f.a}</p>)}
+        <p><strong>关联文章：</strong>{TOOLS[2].relatedArticles.map((a, i) => (<>{i > 0 && ' · '}<a href={a.href}>{a.title}</a></>))}</p>
+      </details>
+    </section>
+
+    <!-- 04 月流量需求估算器：日常浏览/AI/视频/会议构成图 -->
+    <section id="tool-monthly-demand" class="tool-panel surface">
+      <div class="tool-split">
+        <div class="tool-left">
+          <div class="tool-num mono">04</div>
+          <h3>{TOOLS[3].name}</h3>
+          <p class="tool-desc">{TOOLS[3].description}</p>
+          <div class="tool-inputs grid-2">
+            <div>
+              <label for="t4-web">每日网页/社媒（小时）</label>
+              <input id="t4-web" type="number" min="0" max="24" step="0.5" value="2" class="input" />
+            </div>
+            <div>
+              <label for="t4-ai">每日 AI 对话/办公（小时）</label>
+              <input id="t4-ai" type="number" min="0" max="24" step="0.5" value="2" class="input" />
+            </div>
+            <div>
+              <label for="t4-video">每日高清视频 1080p（小时）</label>
+              <input id="t4-video" type="number" min="0" max="24" step="0.5" value="1" class="input" />
+            </div>
+            <div>
+              <label for="t4-meet">每日远程会议（小时）</label>
+              <input id="t4-meet" type="number" min="0" max="24" step="0.5" value="0.5" class="input" />
+            </div>
+          </div>
+          <div id="t4-out" class="tool-output"></div>
+        </div>
+        <div class="tool-viz">
+          <div class="viz-title">月度流量构成比例</div>
+          <div id="t4-stack" class="stack-bar"></div>
+          <div id="t4-legend" class="stack-legend"></div>
+        </div>
+      </div>
+      <details class="tool-meta">
+        <summary>计算公式、算例、使用限制与常见问题</summary>
+        <p><strong>公式：</strong>{TOOLS[3].formula}</p>
+        <p><strong>算例：</strong>{TOOLS[3].example}</p>
+        <p><strong>限制：</strong>{TOOLS[3].limits}</p>
+        {TOOLS[3].faq.map((f) => <p><strong>问：{f.q}</strong><br />答：{f.a}</p>)}
+        <p><strong>关联文章：</strong>{TOOLS[3].relatedArticles.map((a, i) => (<>{i > 0 && ' · '}<a href={a.href}>{a.title}</a></>))}</p>
+      </details>
+    </section>
+
+    <!-- 05 带宽与下载速度换算：精密速度仪表盘 -->
+    <section id="tool-bandwidth-speed" class="tool-panel surface">
+      <div class="tool-split">
+        <div class="tool-left">
+          <div class="tool-num mono">05</div>
+          <h3>{TOOLS[4].name}</h3>
+          <p class="tool-desc">{TOOLS[4].description}</p>
+          <div class="tool-inputs">
+            <label for="t5-mbps">网络带宽（Mbps，十进制标准）</label>
+            <input id="t5-mbps" type="number" min="0.1" step="1" value="100" class="input" />
+          </div>
+          <div id="t5-out" class="tool-output"></div>
+        </div>
+        <div class="tool-viz gauge-viz">
+          <div class="viz-title">十进制速率仪表盘（参考刻度 0–1000 Mbps）</div>
+          <svg viewBox="0 0 220 130" width="220" height="130" aria-hidden="true">
+            <path d="M 25 110 A 85 85 0 0 1 195 110" fill="none" stroke="#EDF5FF" stroke-width="14" stroke-linecap="round" />
+            <path id="t5-arc" d="M 25 110 A 85 85 0 0 1 195 110" fill="none" stroke="#155EEF" stroke-width="14" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="240" />
+            <text id="t5-gauge-val" x="110" y="95" text-anchor="middle" font-size="22" font-weight="700" fill="#101828">12.50</text>
+            <text x="110" y="116" text-anchor="middle" font-size="12" fill="#526175">MB/s</text>
+          </svg>
+        </div>
+      </div>
+      <details class="tool-meta">
+        <summary>计算公式、算例、使用限制与常见问题</summary>
+        <p><strong>公式：</strong>{TOOLS[4].formula}</p>
+        <p><strong>算例：</strong>{TOOLS[4].example}</p>
+        <p><strong>限制：</strong>{TOOLS[4].limits}</p>
+        {TOOLS[4].faq.map((f) => <p><strong>问：{f.q}</strong><br />答：{f.a}</p>)}
+        <p><strong>关联文章：</strong>{TOOLS[4].relatedArticles.map((a, i) => (<>{i > 0 && ' · '}<a href={a.href}>{a.title}</a></>))}</p>
+      </details>
+    </section>
+
+    <!-- 06 文件下载耗时计算器：常见文件大小与耗时对照表 -->
+    <section id="tool-download-time" class="tool-panel surface">
+      <div class="tool-split">
+        <div class="tool-left">
+          <div class="tool-num mono">06</div>
+          <h3>{TOOLS[5].name}</h3>
+          <p class="tool-desc">{TOOLS[5].description}</p>
+          <div class="tool-inputs grid-2">
+            <div>
+              <label for="t6-gb">文件大小（GB，1GB=1000MB）</label>
+              <input id="t6-gb" type="number" min="0.01" step="0.1" value="5" class="input" />
+            </div>
+            <div>
+              <label for="t6-mbps">有效带宽（Mbps）</label>
+              <input id="t6-mbps" type="number" min="0.1" step="1" value="100" class="input" />
+            </div>
+          </div>
+          <div id="t6-out" class="tool-output"></div>
+        </div>
+        <div class="tool-viz">
+          <div class="viz-title">当前带宽下常见文件体积理论耗时</div>
+          <table class="mini-ref-table">
+            <thead><tr><th>文件体积</th><th>理论耗时</th></tr></thead>
+            <tbody id="t6-ref"></tbody>
+          </table>
+        </div>
+      </div>
+      <details class="tool-meta">
+        <summary>计算公式、算例、使用限制与常见问题</summary>
+        <p><strong>公式：</strong>{TOOLS[5].formula}</p>
+        <p><strong>算例：</strong>{TOOLS[5].example}</p>
+        <p><strong>限制：</strong>{TOOLS[5].limits}</p>
+        {TOOLS[5].faq.map((f) => <p><strong>问：{f.q}</strong><br />答：{f.a}</p>)}
+        <p><strong>关联文章：</strong>{TOOLS[5].relatedArticles.map((a, i) => (<>{i > 0 && ' · '}<a href={a.href}>{a.title}</a></>))}</p>
+      </details>
+    </section>
+
+    <!-- 07 多品牌套餐对比工具 -->
+    <section id="tool-brand-compare" class="tool-panel surface">
+      <div class="tool-num mono">07</div>
+      <h3>{TOOLS[6].name}</h3>
+      <p class="tool-desc">{TOOLS[6].description}</p>
+      <div style="margin-top:14px;">
+        <BrandCompare idPrefix="t7" />
+      </div>
+      <details class="tool-meta">
+        <summary>说明、限制与关联文章</summary>
+        <p><strong>数据基准：</strong>{TOOLS[6].formula}</p>
+        <p><strong>限制：</strong>{TOOLS[6].limits}</p>
+        <p><strong>关联文章：</strong>{TOOLS[6].relatedArticles.map((a, i) => (<>{i > 0 && ' · '}<a href={a.href}>{a.title}</a></>))}</p>
+      </details>
+    </section>
+
+    <!-- 08 网络稳定性记录工具：折线图 + 均值/中位数/极值 -->
+    <section id="tool-stability-log" class="tool-panel surface">
+      <div class="tool-num mono">08</div>
+      <h3>{TOOLS[7].name}</h3>
+      <p class="tool-desc">{TOOLS[7].description}</p>
+      <div class="tool-inputs grid-4" style="margin-top:14px;">
+        <div>
+          <label for="t8-note">测试节点/时段备注</label>
+          <input id="t8-note" type="text" placeholder="如：香港IEPL-晚21:00" class="input" />
+        </div>
+        <div>
+          <label for="t8-ping">实测延迟（ms）</label>
+          <input id="t8-ping" type="number" min="1" max="5000" step="1" placeholder="如 48" class="input" />
+        </div>
+        <div>
+          <label for="t8-speed">实测速度（Mbps，可选）</label>
+          <input id="t8-speed" type="number" min="0" max="10000" step="0.1" placeholder="如 120" class="input" />
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <button type="button" id="t8-add" class="btn btn-primary" style="flex:1;">添加样本</button>
+          <button type="button" id="t8-clear" class="btn btn-ghost">清空</button>
+        </div>
+      </div>
+      <div id="t8-stats" class="tool-output" style="margin-top:14px;"></div>
+      <div id="t8-chart-wrap" class="line-chart-wrap">
+        <svg id="t8-svg" viewBox="0 0 600 130" width="600" height="130" aria-label="延迟波动折线图"></svg>
+      </div>
+      <div class="table-scroll" style="margin-top:12px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>记录时间</th>
+              <th>备注</th>
+              <th>延迟 (ms)</th>
+              <th>速度 (Mbps)</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="t8-tbody"></tbody>
+        </table>
+      </div>
+      <details class="tool-meta">
+        <summary>统计公式、使用限制与关联文章</summary>
+        <p><strong>公式：</strong>{TOOLS[7].formula}</p>
+        <p><strong>限制：</strong>{TOOLS[7].limits}</p>
+        {TOOLS[7].faq.map((f) => <p><strong>问：{f.q}</strong><br />答：{f.a}</p>)}
+        <p><strong>关联文章：</strong>{TOOLS[7].relatedArticles.map((a, i) => (<>{i > 0 && ' · '}<a href={a.href}>{a.title}</a></>))}</p>
+      </details>
+    </section>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const validPos = (v) => Number.isFinite(v) && v > 0;
+    const validNonNeg = (v) => Number.isFinite(v) && v >= 0;
+
+    // 01
+    const t1p = document.getElementById('t1-price');
+    const t1m = document.getElementById('t1-months');
+    const t1o = document.getElementById('t1-out');
+    const t1bars = document.getElementById('t1-bars');
+    function calc1() {
+      const p = Number(t1p?.value);
+      const m = Number(t1m?.value);
+      if (!validPos(p) || !validPos(m)) {
+        if (t1o) t1o.innerHTML = '<span class="err">请输入大于 0 的有效金额和周期。</span>';
+        return;
+      }
+      const monthly = p / m;
+      const annual = monthly * 12;
+      if (t1o) {
+        t1o.innerHTML = `月均参考支出：<strong>¥${monthly.toFixed(2)}/月</strong> ｜ 折算年化支出：<strong>¥${annual.toFixed(2)}/年</strong>`;
+      }
+      if (t1bars) {
+        const items = [
+          ['月均', monthly],
+          ['季均', monthly * 3],
+          ['半年', monthly * 6],
+          ['年化', annual],
+        ];
+        t1bars.innerHTML = items
+          .map(([lbl, val]) => {
+            const pct = Math.max(8, Math.round((val / annual) * 100));
+            return `<div class="bar-row"><span class="bar-lbl">${lbl}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span class="bar-val mono">¥${val.toFixed(2)}</span></div>`;
+          })
+          .join('');
+      }
+    }
+    t1p?.addEventListener('input', calc1);
+    t1m?.addEventListener('change', calc1);
+    calc1();
+
+    // 02
+    const t2p = document.getElementById('t2-price');
+    const t2g = document.getElementById('t2-gb');
+    const t2m = document.getElementById('t2-mult');
+    const t2o = document.getElementById('t2-out');
+    const t2bars = document.getElementById('t2-bars');
+    function calc2() {
+      const p = Number(t2p?.value);
+      const g = Number(t2g?.value);
+      const m = Number(t2m?.value);
+      if (!validPos(p) || !validPos(g) || !validPos(m)) {
+        if (t2o) t2o.innerHTML = '<span class="err">价格、流量与倍率均需大于 0。</span>';
+        return;
+      }
+      const eff = g / m;
+      const perGb = p / eff;
+      if (t2o) {
+        t2o.innerHTML = `实际有效流量：<strong>${eff.toFixed(1)} GB</strong> ｜ 每 GB 成本：<strong>¥${perGb.toFixed(3)}/GB</strong>`;
+      }
+      if (t2bars) {
+        const refs = [
+          ['当前计算', perGb, '#155EEF'],
+          ['¥0.10/GB 参考线', 0.1, '#0D9488'],
+          ['¥0.167/GB 参考线', 0.167, '#526175'],
+          ['¥0.30/GB 参考线', 0.3, '#94A3B8'],
+        ];
+        const maxVal = Math.max(...refs.map((r) => r[1]), 0.35);
+        t2bars.innerHTML = refs
+          .map(([lbl, val, col]) => {
+            const pct = Math.min(100, Math.max(6, Math.round((val / maxVal) * 100)));
+            return `<div class="bar-row"><span class="bar-lbl">${lbl}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div><span class="bar-val mono">¥${val.toFixed(3)}</span></div>`;
+          })
+          .join('');
+      }
+    }
+    [t2p, t2g, t2m].forEach((el) => el?.addEventListener('input', calc2));
+    calc2();
+
+    // 03
+    const t3g = document.getElementById('t3-gb');
+    const t3m = document.getElementById('t3-mult');
+    const t3o = document.getElementById('t3-out');
+    const t3ring = document.getElementById('t3-ring');
+    const t3pct = document.getElementById('t3-pct');
+    function calc3() {
+      const g = Number(t3g?.value);
+      const m = Number(t3m?.value);
+      if (!validPos(g) || !validPos(m)) {
+        if (t3o) t3o.innerHTML = '<span class="err">流量与倍率均需大于 0。</span>';
+        return;
+      }
+      const eff = g / m;
+      const ratio = Math.min(1, 1 / m);
+      const circ = 339.29;
+      if (t3ring) t3ring.setAttribute('stroke-dashoffset', String(circ * (1 - ratio)));
+      if (t3pct) t3pct.textContent = `${Math.round(ratio * 100)}%`;
+      if (t3o) {
+        t3o.innerHTML = `实际可用流量：<strong>${eff.toFixed(2)} GB</strong>（每传输 1GB 扣减 ${m}GB 账面配额）`;
+      }
+    }
+    [t3g, t3m].forEach((el) => el?.addEventListener('input', calc3));
+    calc3();
+
+    // 04
+    const t4w = document.getElementById('t4-web');
+    const t4a = document.getElementById('t4-ai');
+    const t4v = document.getElementById('t4-video');
+    const t4m = document.getElementById('t4-meet');
+    const t4o = document.getElementById('t4-out');
+    const t4stack = document.getElementById('t4-stack');
+    const t4legend = document.getElementById('t4-legend');
+    function calc4() {
+      const w = Number(t4w?.value || 0);
+      const a = Number(t4a?.value || 0);
+      const v = Number(t4v?.value || 0);
+      const m = Number(t4m?.value || 0);
+      if (![w, a, v, m].every(validNonNeg)) {
+        if (t4o) t4o.innerHTML = '<span class="err">每日时长不能为负数。</span>';
+        return;
+      }
+      const parts = [
+        ['网页', w * 0.08 * 30, '#3684FF'],
+        ['AI办公', a * 0.03 * 30, '#0D9488'],
+        ['视频', v * 1.5 * 30, '#155EEF'],
+        ['会议', m * 0.9 * 30, '#0839A6'],
+      ];
+      const monthly = parts.reduce((s, p) => s + p[1], 0);
+      const rec = monthly * 1.2;
+      if (t4o) {
+        t4o.innerHTML = `预估月消耗：<strong>${monthly.toFixed(1)} GB</strong> ｜ 建议配额（含 20% 冗余）：<strong>${Math.ceil(rec)} GB/月</strong>`;
+      }
+      if (t4stack && t4legend) {
+        const denom = monthly > 0 ? monthly : 1;
+        t4stack.innerHTML = parts
+          .map(([lbl, val, col]) => `<div class="stack-seg" style="width:${(val / denom) * 100}%;background:${col}" title="${lbl}: ${val.toFixed(1)}GB"></div>`)
+          .join('');
+        t4legend.innerHTML = parts
+          .map(([lbl, val, col]) => `<span class="leg-item"><i style="background:${col}"></i>${lbl} ${val.toFixed(1)}GB</span>`)
+          .join('');
+      }
+    }
+    [t4w, t4a, t4v, t4m].forEach((el) => el?.addEventListener('input', calc4));
+    calc4();
+
+    // 05
+    const t5m = document.getElementById('t5-mbps');
+    const t5o = document.getElementById('t5-out');
+    const t5arc = document.getElementById('t5-arc');
+    const t5gval = document.getElementById('t5-gauge-val');
+    function calc5() {
+      const mbps = Number(t5m?.value);
+      if (!validPos(mbps)) {
+        if (t5o) t5o.innerHTML = '<span class="err">请输入大于 0 的带宽值。</span>';
+        return;
+      }
+      const mbs = mbps / 8;
+      if (t5o) {
+        t5o.innerHTML = `十进制理论最高下载速度：<strong>${mbs.toFixed(2)} MB/s</strong>`;
+      }
+      const ratio = Math.min(1, mbps / 1000);
+      if (t5arc) t5arc.setAttribute('stroke-dashoffset', String(267 * (1 - ratio)));
+      if (t5gval) t5gval.textContent = mbs.toFixed(2);
+    }
+    t5m?.addEventListener('input', calc5);
+    calc5();
+
+    // 06
+    const t6g = document.getElementById('t6-gb');
+    const t6m = document.getElementById('t6-mbps');
+    const t6o = document.getElementById('t6-out');
+    const t6ref = document.getElementById('t6-ref');
+    function fmtDur(sec) {
+      const mins = Math.floor(sec / 60);
+      const secs = Math.round(sec % 60);
+      const h = Math.floor(mins / 60);
+      const remM = mins % 60;
+      return h > 0 ? `${h} 小时 ${remM} 分 ${secs} 秒` : `${mins} 分 ${secs} 秒`;
+    }
+    function calc6() {
+      const gb = Number(t6g?.value);
+      const mbps = Number(t6m?.value);
+      if (!validPos(gb) || !validPos(mbps)) {
+        if (t6o) t6o.innerHTML = '<span class="err">文件大小与带宽均需大于 0。</span>';
+        return;
+      }
+      const totalSec = (gb * 8000) / mbps;
+      if (t6o) {
+        t6o.innerHTML = `理论下载耗时：<strong>${fmtDur(totalSec)}</strong>（总计 ${totalSec.toFixed(1)} 秒，按 1GB = 8000Mb）`;
+      }
+      if (t6ref) {
+        t6ref.innerHTML = [1, 5, 10, 50]
+          .map((sz) => `<tr><td class="mono">${sz} GB</td><td class="mono">${fmtDur((sz * 8000) / mbps)}</td></tr>`)
+          .join('');
+      }
+    }
+    [t6g, t6m].forEach((el) => el?.addEventListener('input', calc6));
+    calc6();
+
+    // 08 Stability Log + SVG Line Chart
+    const STORAGE_KEY = 'tizicha_stability_logs_v1';
+    const t8note = document.getElementById('t8-note');
+    const t8ping = document.getElementById('t8-ping');
+    const t8speed = document.getElementById('t8-speed');
+    const t8add = document.getElementById('t8-add');
+    const t8clear = document.getElementById('t8-clear');
+    const t8stats = document.getElementById('t8-stats');
+    const t8tbody = document.getElementById('t8-tbody');
+    const t8svg = document.getElementById('t8-svg');
+
+    function loadLogs() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+    function saveLogs(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+    function median(arr) {
+      const s = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 !== 0 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    }
+    function renderLogs() {
+      const logs = loadLogs();
+      if (!t8stats || !t8tbody || !t8svg) return;
+      if (logs.length === 0) {
+        t8stats.innerHTML = '暂无实测记录。请输入您自己测试的延迟与速度，所有数据仅保存在当前浏览器本地。';
+        t8tbody.innerHTML = '<tr><td colspan="5">暂无样本数据</td></tr>';
+        t8svg.innerHTML = '<text x="300" y="70" text-anchor="middle" fill="#667085" font-size="13">添加至少 2 条实测样本后绘制延迟趋势折线图</text>';
+        return;
+      }
+      const pings = logs.map((l) => l.ping);
+      const avgPing = pings.reduce((a, b) => a + b, 0) / pings.length;
+      const medPing = median(pings);
+      const minPing = Math.min(...pings);
+      const maxPing = Math.max(...pings);
+
+      t8stats.innerHTML = `样本数：<strong>${logs.length}</strong> ｜ 均值：<strong>${avgPing.toFixed(1)} ms</strong> ｜ 中位数：<strong>${medPing.toFixed(1)} ms</strong> ｜ 最小/最大：<strong>${minPing} / ${maxPing} ms</strong>`;
+      t8tbody.innerHTML = logs
+        .map(
+          (l, idx) => `<tr>
+            <td class="mono">${l.time}</td>
+            <td>${l.note || '未备注'}</td>
+            <td class="mono">${l.ping} ms</td>
+            <td class="mono">${l.speed !== null ? l.speed + ' Mbps' : '—'}</td>
+            <td><button type="button" class="btn btn-ghost btn-xs" data-del="${idx}">删除</button></td>
+          </tr>`
+        )
+        .join('');
+
+      if (logs.length >= 2) {
+        const span = Math.max(10, maxPing - minPing);
+        const pts = logs.map((l, i) => {
+          const x = 30 + (i / (logs.length - 1)) * 540;
+          const y = 105 - ((l.ping - minPing) / span) * 80;
+          return [x, y, l.ping];
+        });
+        const poly = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+        const dots = pts.map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#155EEF" />`).join('');
+        t8svg.innerHTML = `<polyline fill="none" stroke="#155EEF" stroke-width="2.5" points="${poly}" />${dots}`;
+      } else {
+        t8svg.innerHTML = '<text x="300" y="70" text-anchor="middle" fill="#667085" font-size="13">再添加 1 条样本即可绘制趋势折线</text>';
+      }
+
+      t8tbody.querySelectorAll('[data-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-del'));
+          const next = loadLogs();
+          next.splice(i, 1);
+          saveLogs(next);
+          renderLogs();
+        });
+      });
+    }
+
+    t8add?.addEventListener('click', () => {
+      const ping = Number(t8ping?.value);
+      const speedRaw = t8speed?.value?.trim();
+      const speed = speedRaw ? Number(speedRaw) : null;
+      if (!validPos(ping)) {
+        if (t8stats) t8stats.innerHTML = '<span class="err">请输入有效的正数延迟（ms）。</span>';
+        return;
+      }
+      if (speed !== null && !validNonNeg(speed)) {
+        if (t8stats) t8stats.innerHTML = '<span class="err">速度不能为负数。</span>';
+        return;
+      }
+      const logs = loadLogs();
+      const now = new Date();
+      const time = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      logs.push({ time, note: (t8note?.value || '').trim().slice(0, 40), ping, speed });
+      saveLogs(logs);
+      if (t8ping) t8ping.value = '';
+      if (t8speed) t8speed.value = '';
+      renderLogs();
+    });
+
+    t8clear?.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderLogs();
+    });
+
+    renderLogs();
+  })();
+</script>
+
+<style>
+  .tools-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .tool-panel {
+    padding: 26px;
+  }
+  .tool-split {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 26px;
+    align-items: center;
+  }
+  .tool-num {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--brand);
+    margin-bottom: 4px;
+  }
+  .tool-panel h3 {
+    margin: 0 0 6px;
+    font-size: 20px;
+  }
+  .tool-desc {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .tool-inputs label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+  }
+  .tool-output {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-ice);
+    border: 1px solid #D5E4FF;
+    font-size: 14.5px;
+    color: var(--ink);
+  }
+  .tool-output :global(.err) {
+    color: #B91C1C;
+    font-weight: 600;
+  }
+  .tool-viz {
+    background: var(--bg-ice);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px;
+  }
+  .viz-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 12px;
+  }
+  .bar-chart, .cost-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  :global(.bar-row) {
+    display: grid;
+    grid-template-columns: 88px 1fr 74px;
+    gap: 10px;
+    align-items: center;
+    font-size: 13px;
+  }
+  :global(.bar-track) {
+    height: 10px;
+    background: #DCE7FA;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  :global(.bar-fill) {
+    height: 100%;
+    background: var(--brand);
+    border-radius: 999px;
+  }
+  :global(.bar-val) {
+    text-align: right;
+    font-weight: 600;
+  }
+  .ring-viz, .gauge-viz {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .ring-wrap {
+    position: relative;
+    width: 140px;
+    height: 140px;
+  }
+  .ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .ring-center strong {
+    font-size: 24px;
+    color: var(--ink);
+  }
+  .ring-center span {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .stack-bar {
+    height: 22px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    background: #DCE7FA;
+    margin-bottom: 12px;
+  }
+  :global(.stack-seg) {
+    height: 100%;
+  }
+  .stack-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+  }
+  :global(.leg-item) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  :global(.leg-item i) {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .mini-ref-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .mini-ref-table th, .mini-ref-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .line-chart-wrap {
+    margin-top: 12px;
+    background: var(--bg-ice);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    overflow-x: auto;
+  }
+  .tool-meta {
+    margin-top: 16px;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  .tool-meta summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--brand);
+  }
+  .tool-meta p {
+    margin: 8px 0 0;
+  }
+  @media (max-width: 900px) {
+    .tool-split {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

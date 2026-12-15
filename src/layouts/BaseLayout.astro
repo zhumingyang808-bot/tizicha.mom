@@ -1,0 +1,83 @@
+---
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import CompareBar from '@/components/CompareBar.astro';
+import { SITE, isIndexable } from '@/data/site';
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '@/utils/seo';
+import '@/styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  jsonLd?: Record<string, unknown>[];
+  pagefindIgnore?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  noindex = false,
+  ogImage = '/images/og-default.webp',
+  ogType = 'website',
+  jsonLd = [],
+  pagefindIgnore = false,
+} = Astro.props;
+
+const indexAllowed = isIndexable() && !noindex;
+const robotsContent = !isIndexable()
+  ? 'noindex,nofollow'
+  : noindex
+    ? 'noindex,follow'
+    : 'index,follow';
+const canonicalUrl = `${SITE.url}${canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`}`;
+const absOgImage = ogImage.startsWith('http') ? ogImage : `${SITE.url}${ogImage}`;
+const allJsonLd = [buildOrganizationJsonLd(), buildWebSiteJsonLd(), ...jsonLd];
+---
+
+<!doctype html>
+<html lang={SITE.language}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robotsContent} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="theme-color" content={SITE.themeColor} />
+
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="/icons/favicon.ico" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} RSS`} href="/rss.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={absOgImage} />
+    <meta property="og:locale" content="zh_CN" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={absOgImage} />
+
+    {allJsonLd.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
+  </head>
+  <body>
+    <Header />
+    <main id="main-content" data-pagefind-body={pagefindIgnore ? undefined : ''}>
+      <slot />
+    </main>
+    <Footer />
+    <CompareBar />
+  </body>
+</html>

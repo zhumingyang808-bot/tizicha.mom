@@ -1,0 +1,54 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { UPDATES } from '@/data/updates';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '资料更新记录' }];
+---
+
+<BaseLayout
+  title={`资料更新记录 - 品牌价格与优惠核查日志 - ${SITE.name}`}
+  description="记录梯子查自建库以来的真实品牌资料核查、套餐口径对照、优惠码差异记录与功能上线日志。"
+  canonicalPath="/updates/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '资料更新记录', url: '/updates/' }])]}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">资料核查与更新轨迹</div>
+          <h1 class="section-title">资料更新记录</h1>
+          <p class="section-desc">
+            本站仅记录实际发生的核查、调价与规则变动，不编造历史价格曲线。
+          </p>
+        </div>
+      </div>
+
+      <div class="timeline">
+        {UPDATES.map((u) => (
+          <article class="timeline-item surface">
+            <div class="tl-head">
+              <span class="badge badge-teal">{u.typeLabel}</span>
+              {u.brandName && <span class="badge badge-neutral">{u.brandName}</span>}
+              <span class="mono tl-date">{u.date}</span>
+            </div>
+            <h2>{u.summary}</h2>
+            <p>{u.detail}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .timeline { display: flex; flex-direction: column; gap: 16px; }
+  .timeline-item { padding: 22px; }
+  .tl-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .tl-date { font-size: 13px; color: var(--ink-soft); margin-left: auto; }
+  .timeline-item h2 { margin: 0 0 8px; font-size: 18px; }
+  .timeline-item p { margin: 0; color: var(--ink-muted); font-size: 14.5px; }
+</style>

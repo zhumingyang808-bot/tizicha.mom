@@ -1,0 +1,126 @@
+---
+import { FOOTER_COLUMNS } from '@/data/navigation';
+import { SITE } from '@/data/site';
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <a href="/" class="footer-brand" aria-label={SITE.name}>
+          <img src="/icons/logo-dark.svg" alt={SITE.name} width="144" height="38" />
+        </a>
+        <p class="footer-desc">{FOOTER_COLUMNS.brand.description}</p>
+        <p class="footer-meta">联系邮箱：<a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+        <p class="footer-meta">{SITE.disclosure}</p>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-heading">{FOOTER_COLUMNS.explore.title}</h2>
+        <ul class="footer-links">
+          {FOOTER_COLUMNS.explore.links.map((link) => (
+            <li><a href={link.href}>{link.label}</a></li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-heading">{FOOTER_COLUMNS.trust.title}</h2>
+        <ul class="footer-links">
+          {FOOTER_COLUMNS.trust.links.map((link) => (
+            <li><a href={link.href}>{link.label}</a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2026 {SITE.name}（{SITE.domain}）</span>
+      <div class="footer-bottom-links">
+        <a href="/sitemap/">HTML 网站地图</a>
+        <a href="/sitemap-index.xml">XML Sitemap</a>
+        <a href="/rss.xml">RSS 订阅</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--footer-bg);
+    color: #CBD5E1;
+    padding-block: 56px 32px;
+    border-top: 1px solid #162848;
+  }
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 40px;
+  }
+  .footer-brand {
+    display: inline-block;
+    margin-bottom: 14px;
+  }
+  .footer-desc {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: #94A3B8;
+    line-height: 1.7;
+  }
+  .footer-meta {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: #94A3B8;
+    line-height: 1.6;
+  }
+  .footer-meta a {
+    color: #93C5FD;
+  }
+  .footer-heading {
+    margin: 0 0 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+  .footer-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+  }
+  .footer-links a {
+    font-size: 14px;
+    color: #CBD5E1;
+  }
+  .footer-links a:hover {
+    color: #3684FF;
+  }
+  .footer-bottom {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid #162848;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: #94A3B8;
+  }
+  .footer-bottom-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .footer-bottom-links a {
+    color: #94A3B8;
+  }
+  @media (max-width: 900px) {
+    .footer-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+  }
+</style>

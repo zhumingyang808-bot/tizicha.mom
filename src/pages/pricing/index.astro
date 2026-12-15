@@ -1,0 +1,34 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import PlanExplorer from '@/components/PlanExplorer.astro';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '套餐查询' }];
+---
+
+<BaseLayout
+  title={`机场套餐价格查询 - 按预算区间与计费周期检索 - ${SITE.name}`}
+  description="按 10 元以内、10–20 元、20–30 元、30–50 元、50 元以上以及月付、年付、一次性周期筛选机场套餐与单 GB 成本。"
+  canonicalPath="/pricing/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '套餐查询', url: '/pricing/' }])]}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">套餐与周期检索</div>
+          <h1 class="section-title">机场套餐价格与周期查询</h1>
+          <p class="section-desc">
+            严格区分月付、年付与一次性购买周期，不将年付折算月均价混入月付列表。
+          </p>
+        </div>
+        <a href="/tools/#tool-plan-cost" class="btn btn-secondary">打开费用计算器</a>
+      </div>
+
+      <PlanExplorer idPrefix="page-px" />
+    </div>
+  </section>
+</BaseLayout>

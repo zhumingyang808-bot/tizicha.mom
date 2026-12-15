@@ -1,0 +1,228 @@
+---
+import { PLANS } from '@/data/plans';
+import { BRAND_MAP } from '@/data/brands';
+import { formatPrice, calcCostPerGb } from '@/utils/format';
+
+interface Props {
+  idPrefix?: string;
+}
+
+const { idPrefix = 'px' } = Astro.props;
+---
+
+<div class="plan-explorer" data-plan-explorer={idPrefix}>
+  <div class="plan-controls surface">
+    <div class="control-group">
+      <span class="control-label">按价格区间</span>
+      <div class="chip-row" data-price-chips>
+        <button type="button" class="chip is-active" data-val="all">全部价格</button>
+        <button type="button" class="chip" data-val="0-10">10元以内</button>
+        <button type="button" class="chip" data-val="10-20">10–20元</button>
+        <button type="button" class="chip" data-val="20-30">20–30元</button>
+        <button type="button" class="chip" data-val="30-50">30–50元</button>
+        <button type="button" class="chip" data-val="50+">50元以上</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <span class="control-label">按计费周期（严格区分实付周期）</span>
+      <div class="chip-row" data-cycle-chips>
+        <button type="button" class="chip is-active" data-val="all">全部周期</button>
+        <button type="button" class="chip" data-val="monthly">月付</button>
+        <button type="button" class="chip" data-val="annual">年付</button>
+        <button type="button" class="chip" data-val="one-time">一次性</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="plan-note">
+    说明：年付套餐仅在「年付」分组或明确标明折算月均参考值时展示，不将年付折合月均价伪装为实际月付门槛。当前共 <strong data-plan-count>{PLANS.length}</strong> 个在库套餐。
+  </p>
+
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>品牌</th>
+          <th>套餐名称</th>
+          <th>实付价格</th>
+          <th>计费周期</th>
+          <th>流量额度</th>
+          <th>每GB参考</th>
+          <th>折算参考 / 优惠</th>
+          <th>直达</th>
+        </tr>
+      </thead>
+      <tbody>
+        {PLANS.map((p) => {
+          const brand = BRAND_MAP[p.brandId];
+          return (
+            <tr
+              data-plan-row
+              data-price={p.price}
+              data-cycle={p.billingCycle}
+            >
+              <td>
+                <a href={`/brands/${p.brandId}/`} class="plan-brand-link">{p.brandName}</a>
+              </td>
+              <td>
+                <strong>{p.name}</strong>
+                <div class="plan-tier">{p.tierLabel}</div>
+              </td>
+              <td class="mono"><strong>{formatPrice(p.price)}</strong></td>
+              <td><span class="badge badge-neutral">{p.billingLabel}</span></td>
+              <td>{p.trafficLabel}</td>
+              <td class="mono">{calcCostPerGb(p.price, p.trafficGb, p.multiplier)}</td>
+              <td>
+                {p.discountLabel ? (
+                  <span class="discount-note">{p.discountLabel}</span>
+                ) : p.billingCycle === 'annual' && p.monthlyEquivalent ? (
+                  <span class="equiv-note">折合月均约 {formatPrice(p.monthlyEquivalent)}/月</span>
+                ) : (
+                  <span class="equiv-note">{p.note ?? '—'}</span>
+                )}
+              </td>
+              <td>
+                {brand && (
+                  <a
+                    href={brand.registerUrl}
+                    target="_blank"
+                    rel="sponsored noopener noreferrer"
+                    class="btn btn-secondary btn-xs"
+                  >
+                    官网
+                  </a>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll('[data-plan-explorer]').forEach((root) => {
+      let curPrice = 'all';
+      let curCycle = 'all';
+      const rows = Array.from(root.querySelectorAll('[data-plan-row]'));
+      const countEl = root.querySelector('[data-plan-count]');
+
+      function render() {
+        let count = 0;
+        rows.forEach((tr) => {
+          const price = Number(tr.dataset.price);
+          const cycle = tr.dataset.cycle || '';
+          let ok = true;
+          if (curPrice === '0-10' && price > 10) ok = false;
+          else if (curPrice === '10-20' && (price <= 10 || price > 20)) ok = false;
+          else if (curPrice === '20-30' && (price <= 20 || price > 30)) ok = false;
+          else if (curPrice === '30-50' && (price <= 30 || price > 50)) ok = false;
+          else if (curPrice === '50+' && price <= 50) ok = false;
+
+          if (ok && curCycle !== 'all' && cycle !== curCycle) ok = false;
+          tr.hidden = !ok;
+          if (ok) count++;
+        });
+        if (countEl) countEl.textContent = String(count);
+      }
+
+      root.querySelectorAll('[data-price-chips] .chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          root.querySelectorAll('[data-price-chips] .chip').forEach((c) => c.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          curPrice = btn.dataset.val || 'all';
+          render();
+        });
+      });
+
+      root.querySelectorAll('[data-cycle-chips] .chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          root.querySelectorAll('[data-cycle-chips] .chip').forEach((c) => c.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          curCycle = btn.dataset.val || 'all';
+          render();
+        });
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const qCycle = params.get('cycle');
+      if (qCycle) {
+        const targetBtn = root.querySelector(`[data-cycle-chips] .chip[data-val="${qCycle}"]`);
+        if (targetBtn) targetBtn.click();
+      }
+    });
+  })();
+</script>
+
+<style>
+  .plan-controls {
+    padding: 18px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 12px;
+  }
+  .control-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 8px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    min-height: 38px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--ink-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.is-active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #FFFFFF;
+  }
+  .plan-note {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin: 0 0 12px;
+  }
+  .plan-brand-link {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .plan-tier {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .discount-note {
+    font-size: 12.5px;
+    color: #0F766E;
+    font-weight: 600;
+  }
+  .equiv-note {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  .btn-xs {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+  }
+  @media (max-width: 820px) {
+    .plan-controls {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

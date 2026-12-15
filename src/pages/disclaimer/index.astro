@@ -1,0 +1,34 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '免责声明' }];
+---
+
+<BaseLayout
+  title={`免责声明 - ${SITE.name}`}
+  description="关于第三方服务可用性、价格变动风险与网络工具使用边界的免责声明。"
+  canonicalPath="/disclaimer/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '免责声明', url: '/disclaimer/' }])]}
+>
+  <section class="section">
+    <div class="container narrow">
+      <Breadcrumbs items={crumbs} />
+      <div class="doc-card surface">
+        <h1>免责声明</h1>
+        <p>1. 第三方网络服务商的套餐定价、流量配额、节点可用性与优惠码活动可能随时调整，梯子查依据核查日期如实记录，但不对第三方后续变更承担担保责任。</p>
+        <p>2. 实际网络速度与连接稳定性受本地运营商、国际出口路由、使用时段及终端设备性能等多重因素影响，本站任何计算工具输出均为理论或静态参数参考。</p>
+        <p>3. 请用户在合法合规的前提下使用相关网络技术与软件工具，并建议优先按月试用后再评估是否长期续费。</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .narrow { max-width: 860px; }
+  .doc-card { padding: 32px; }
+  .doc-card h1 { margin: 0 0 14px; }
+  .doc-card p { color: var(--ink-muted); }
+</style>

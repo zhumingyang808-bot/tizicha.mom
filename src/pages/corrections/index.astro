@@ -1,0 +1,40 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '纠错说明' }];
+---
+
+<BaseLayout
+  title={`纠错说明 - 提交价格与资料勘误 - ${SITE.name}`}
+  description="说明如何向梯子查反馈品牌调价、优惠码失效、链接错误或技术文档勘误。"
+  canonicalPath="/corrections/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '纠错说明', url: '/corrections/' }])]}
+>
+  <section class="section">
+    <div class="container narrow">
+      <Breadcrumbs items={crumbs} />
+      <div class="doc-card surface">
+        <h1>纠错说明</h1>
+        <p>梯子查会定期核查重点品牌套餐与链接，但仍可能出现服务商临时调价或规则更新的情况。</p>
+        <h2>反馈方式</h2>
+        <p>请将需要更正的页面 URL、原展示内容与最新核实依据发送至 <a href={`mailto:${SITE.email}`}>{SITE.email}</a>。</p>
+        <h2>处理流程</h2>
+        <ul>
+          <li>收到反馈后核对对应服务商公开页面或软件官方发布记录。</li>
+          <li>确认变动后更新对应品牌档案、套餐表并同步记录至 <a href="/updates/">资料更新记录</a>。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .narrow { max-width: 860px; }
+  .doc-card { padding: 32px; }
+  .doc-card h1 { margin: 0 0 14px; }
+  .doc-card h2 { margin: 24px 0 10px; font-size: 20px; }
+  .doc-card p, .doc-card li { color: var(--ink-muted); }
+</style>

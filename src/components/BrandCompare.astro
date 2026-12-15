@@ -1,0 +1,173 @@
+---
+import { BRANDS } from '@/data/brands';
+import { getStarterPlan, formatPrice, calcCostPerGb, formatMonthlyEquiv, formatAnnualCost } from '@/utils/format';
+
+interface Props {
+  idPrefix?: string;
+}
+
+const { idPrefix = 'cmp' } = Astro.props;
+
+const compareData = BRANDS.map((b) => {
+  const starter = getStarterPlan(b.slug);
+  return {
+    slug: b.slug,
+    name: b.name,
+    rank: b.rank,
+    firstPay: starter ? `${formatPrice(starter.price)}（${starter.billingLabel}）` : '暂未公布',
+    monthlyEquiv: starter ? formatMonthlyEquiv(starter) : '暂未公布',
+    annualCost: starter ? formatAnnualCost(starter) : '暂未公布',
+    traffic: starter?.trafficLabel ?? '暂未公布',
+    multiplier: b.trafficMultiplier ? `${b.trafficMultiplier}x` : '暂未公布',
+    costPerGb: starter ? calcCostPerGb(starter.price, starter.trafficGb, starter.multiplier) : '暂未公布',
+    resetCycle: b.resetCycle ?? '暂未公布',
+    lineType: b.lineType ?? '暂未公布',
+    deviceLimit: b.deviceLimit ?? '暂未公布',
+    coupon: b.couponCode ?? '暂无',
+    conditions: b.purchaseNotes[0] ?? '以官网结算页面为准',
+    url: b.registerUrl,
+  };
+});
+---
+
+<div class="compare-widget" data-compare-widget={idPrefix}>
+  <div class="compare-selectors surface">
+    {[0, 1, 2, 3].map((idx) => (
+      <div class="sel-box">
+        <label for={`${idPrefix}-slot-${idx}`}>对比品牌 {idx + 1}{idx >= 2 ? '（可选）' : ''}</label>
+        <select id={`${idPrefix}-slot-${idx}`} class="select" data-slot={idx}>
+          {idx >= 2 && <option value="">— 不选择 —</option>}
+          {compareData.map((item, bIdx) => (
+            <option value={item.slug} selected={bIdx === idx}>
+              #{String(item.rank).padStart(2, '0')} {item.name}
+            </option>
+          ))}
+        </select>
+      </div>
+    ))}
+  </div>
+
+  <div class="table-scroll">
+    <table class="data-table compare-table" data-compare-table>
+      <thead>
+        <tr data-cmp-head>
+          <th>对比维度</th>
+          <th>品牌 1</th>
+          <th>品牌 2</th>
+          <th>品牌 3</th>
+          <th>品牌 4</th>
+        </tr>
+      </thead>
+      <tbody data-cmp-body></tbody>
+    </table>
+  </div>
+
+  <script type="application/json" data-compare-json set:html={JSON.stringify(compareData)} />
+</div>
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll('[data-compare-widget]').forEach((root) => {
+      const raw = root.querySelector('[data-compare-json]')?.textContent || '[]';
+      const data = JSON.parse(raw);
+      const map = Object.fromEntries(data.map((d) => [d.slug, d]));
+      const selects = Array.from(root.querySelectorAll('[data-slot]'));
+      const headRow = root.querySelector('[data-cmp-head]');
+      const tbody = root.querySelector('[data-cmp-body]');
+
+      const fields = [
+        ['firstPay', '首次付款金额'],
+        ['monthlyEquiv', '月均成本参考'],
+        ['annualCost', '年化支出估算'],
+        ['traffic', '套餐流量'],
+        ['multiplier', '流量倍率'],
+        ['costPerGb', '每 GB 成本'],
+        ['resetCycle', '重置周期'],
+        ['lineType', '线路类型'],
+        ['deviceLimit', '设备数量'],
+        ['coupon', '优惠码'],
+        ['conditions', '购买条件与提示'],
+      ];
+
+      function render() {
+        const chosen = selects.map((s) => map[s.value]).filter(Boolean);
+        if (!headRow || !tbody) return;
+
+        headRow.innerHTML =
+          '<th>对比维度</th>' +
+          chosen
+            .map(
+              (b) =>
+                `<th><a href="/brands/${b.slug}/">${b.name}</a> <span class="badge badge-neutral">#${String(b.rank).padStart(2, '0')}</span></th>`
+            )
+            .join('');
+
+        tbody.innerHTML =
+          fields
+            .map(([key, label]) => {
+              const cells = chosen.map((b) => `<td>${b[key]}</td>`).join('');
+              return `<tr><th>${label}</th>${cells}</tr>`;
+            })
+            .join('') +
+          `<tr><th>官网入口</th>${chosen
+            .map(
+              (b) =>
+                `<td><a href="${b.url}" target="_blank" rel="sponsored noopener noreferrer" class="btn btn-primary btn-xs">前往官网</a></td>`
+            )
+            .join('')}</tr>`;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const urlBrands = (params.get('brands') || '').split(',').filter((s) => map[s]);
+      let savedBrands = [];
+      try {
+        savedBrands = JSON.parse(localStorage.getItem('tizicha_compare_v2') || '[]').filter((s) => map[s]);
+      } catch {}
+      const initBrands = urlBrands.length >= 2 ? urlBrands : savedBrands.length >= 2 ? savedBrands : null;
+      if (initBrands) {
+        selects.forEach((s, idx) => {
+          s.value = initBrands[idx] || '';
+        });
+      }
+
+      selects.forEach((s) => s.addEventListener('change', render));
+      render();
+    });
+  })();
+</script>
+
+<style>
+  .compare-selectors {
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .sel-box label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+  }
+  .compare-table th:first-child {
+    width: 150px;
+    white-space: nowrap;
+  }
+  .btn-xs {
+    min-height: 32px;
+    padding: 4px 12px;
+    font-size: 13px;
+  }
+  @media (max-width: 900px) {
+    .compare-selectors {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 540px) {
+    .compare-selectors {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

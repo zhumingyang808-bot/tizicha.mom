@@ -1,0 +1,129 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { CATEGORIES } from '@/data/categories';
+import { DEVICE_GUIDES, CLIENTS } from '@/data/clients';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+export function getStaticPaths() {
+  return CATEGORIES.map((cat) => ({
+    params: { category: cat.slug },
+    props: { category: cat },
+  }));
+}
+
+const { category } = Astro.props;
+const articles = (await getCollection('articles'))
+  .filter((a) => !a.data.draft && a.data.category === category.slug);
+
+const getHref = (a: (typeof articles)[number]) => {
+  const slug = a.data.slug || a.id.split('/').pop()?.replace(/\.(md|mdx)$/, '');
+  return `/${category.slug}/${slug}/`;
+};
+
+const crumbs = [{ name: category.name }];
+const collectionJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `${category.name} - ${SITE.name}`,
+  description: category.description,
+  url: `${SITE.url}${category.href}`,
+};
+---
+
+<BaseLayout
+  title={`${category.name} - ${SITE.name}`}
+  description={category.description}
+  canonicalPath={category.href}
+  jsonLd={[
+    buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: category.name, url: category.href }]),
+    collectionJsonLd,
+  ]}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">栏目专题：{category.name}</div>
+          <h1 class="section-title">{category.name}</h1>
+          <p class="section-desc">{category.description}</p>
+        </div>
+        <a href="/tools/" class="btn btn-secondary">打开计算工具箱</a>
+      </div>
+
+      {category.slug === 'software' && (
+        <div class="extra-block">
+          <h2>五端设备兼容与常用客户端速查</h2>
+          <div class="grid-3" style="margin-bottom:28px;">
+            {CLIENTS.map((c) => (
+              <div class="surface client-card">
+                <span class="badge badge-blue">{c.platforms.join(' / ')}</span>
+                <h3>{c.name}</h3>
+                <p class="client-core">内核：{c.core} · 协议：{c.protocols.join(' / ')}</p>
+                <p>{c.summary}</p>
+              </div>
+            ))}
+          </div>
+          <div class="table-scroll" style="margin-bottom:32px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>操作系统</th>
+                  <th>推荐客户端</th>
+                  <th>关键注意事项</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DEVICE_GUIDES.map((d) => (
+                  <tr>
+                    <td><strong>{d.os}</strong></td>
+                    <td>{d.recommendedClients.join('、')}</td>
+                    <td>{d.keyPoints}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {category.slug === 'budget' && (
+        <div class="budget-links surface" style="margin-bottom:28px;padding:18px;">
+          <strong>快捷查询：</strong>
+          <a href="/pricing/">打开套餐价格区间筛选器（10元内 / 10–20元 / 20–30元 / 30–50元 / 50元+）</a>
+          {' · '}
+          <a href="/tools/#tool-plan-cost">套餐费用折算计算器</a>
+        </div>
+      )}
+
+      <div class="grid-2">
+        {articles.map((a) => (
+          <a href={getHref(a)} class="cat-article-card surface">
+            <div class="cat-art-meta">
+              <span class="badge badge-neutral">{a.data.categoryName}</span>
+              <span class="mono">{a.data.updatedAt}</span>
+            </div>
+            <h2>{a.data.title}</h2>
+            <p>{a.data.directAnswer}</p>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .extra-block h2 { margin: 0 0 14px; font-size: 20px; }
+  .client-card { padding: 18px; }
+  .client-card h3 { margin: 10px 0 6px; font-size: 18px; }
+  .client-core { font-size: 12.5px; color: var(--brand); font-weight: 600; margin: 0 0 8px; }
+  .client-card p { margin: 0; font-size: 13.5px; color: var(--ink-muted); }
+  .cat-article-card { padding: 22px; color: var(--ink); display: flex; flex-direction: column; gap: 10px; }
+  .cat-article-card:hover { border-color: var(--brand); text-decoration: none; }
+  .cat-art-meta { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--ink-soft); }
+  .cat-article-card h2 { margin: 0; font-size: 19px; line-height: 1.35; }
+  .cat-article-card p { margin: 0; font-size: 14px; color: var(--ink-muted); }
+</style>

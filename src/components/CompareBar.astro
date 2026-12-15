@@ -1,0 +1,179 @@
+---
+import { BRANDS } from '@/data/brands';
+
+const brandIndex = BRANDS.map((b) => ({ slug: b.slug, name: b.name, rank: b.rank }));
+---
+
+<div id="compare-floating-bar" class="compare-float" hidden role="region" aria-label="对比队列">
+  <div class="container compare-float-inner">
+    <div class="compare-float-left">
+      <span class="compare-float-title">已选对比（<strong id="cf-count">0</strong>/4）</span>
+      <div id="cf-chips" class="cf-chips"></div>
+    </div>
+    <div class="compare-float-actions">
+      <button type="button" id="cf-clear" class="btn btn-ghost btn-sm">清空对比</button>
+      <a href="/compare/" id="cf-go" class="btn btn-primary btn-sm">立即比较</a>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="cf-brand-data" set:html={JSON.stringify(brandIndex)} />
+
+<script is:inline>
+  (() => {
+    const STORAGE_KEY = 'tizicha_compare_v2';
+    const raw = document.getElementById('cf-brand-data')?.textContent || '[]';
+    const brandMap = Object.fromEntries(JSON.parse(raw).map((b) => [b.slug, b]));
+
+    function getList() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        return Array.isArray(arr) ? arr.filter((s) => brandMap[s]).slice(0, 4) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setList(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 4)));
+      syncUI();
+      window.dispatchEvent(new CustomEvent('tizicha:compare-updated', { detail: list }));
+    }
+
+    function syncUI() {
+      const list = getList();
+      const bar = document.getElementById('compare-floating-bar');
+      const countEl = document.getElementById('cf-count');
+      const chipsEl = document.getElementById('cf-chips');
+      const goEl = document.getElementById('cf-go');
+      const headerCount = document.getElementById('header-compare-count');
+
+      if (headerCount) {
+        headerCount.textContent = String(list.length);
+        headerCount.hidden = list.length === 0;
+      }
+
+      document.querySelectorAll('[data-add-compare]').forEach((btn) => {
+        const slug = btn.getAttribute('data-add-compare');
+        const active = list.includes(slug);
+        btn.classList.toggle('is-added', active);
+        btn.setAttribute('aria-pressed', String(active));
+        btn.textContent = active ? '✓ 已加入对比' : '+ 加入对比';
+      });
+
+      if (!bar || !countEl || !chipsEl || !goEl) return;
+      if (list.length === 0) {
+        bar.hidden = true;
+        return;
+      }
+      bar.hidden = false;
+      countEl.textContent = String(list.length);
+      goEl.setAttribute('href', `/compare/?brands=${list.join(',')}`);
+      chipsEl.innerHTML = list
+        .map((slug) => {
+          const b = brandMap[slug];
+          return `<span class="cf-chip"><span>${b.name}</span><button type="button" data-remove-compare="${slug}" aria-label="移除 ${b.name}">×</button></span>`;
+        })
+        .join('');
+
+      chipsEl.querySelectorAll('[data-remove-compare]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const slug = btn.getAttribute('data-remove-compare');
+          setList(getList().filter((s) => s !== slug));
+        });
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-add-compare]');
+      if (!btn) return;
+      const slug = btn.getAttribute('data-add-compare');
+      if (!slug || !brandMap[slug]) return;
+      const list = getList();
+      if (list.includes(slug)) {
+        setList(list.filter((s) => s !== slug));
+      } else {
+        if (list.length >= 4) {
+          list.shift();
+        }
+        list.push(slug);
+        setList(list);
+      }
+    });
+
+    document.getElementById('cf-clear')?.addEventListener('click', () => setList([]));
+    window.addEventListener('DOMContentLoaded', syncUI);
+    syncUI();
+  })();
+</script>
+
+<style>
+  .compare-float {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 80;
+    background: rgba(7, 29, 73, 0.96);
+    color: #FFFFFF;
+    backdrop-filter: blur(12px);
+    border-top: 1px solid #1E3A70;
+    padding-block: 12px;
+    box-shadow: 0 -8px 30px rgba(7, 29, 73, 0.25);
+  }
+  .compare-float-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .compare-float-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .compare-float-title {
+    font-size: 14px;
+    color: #CBD5E1;
+  }
+  .cf-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  :global(.cf-chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 6px;
+    font-size: 13px;
+    color: #FFFFFF;
+  }
+  :global(.cf-chip button) {
+    background: transparent;
+    border: none;
+    color: #CBD5E1;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 0 2px;
+  }
+  .compare-float-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .compare-float-actions .btn-ghost {
+    color: #CBD5E1;
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+  .btn-sm {
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 13.5px;
+  }
+</style>

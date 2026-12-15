@@ -1,0 +1,35 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import BrandExplorer from '@/components/BrandExplorer.astro';
+import { BRANDS } from '@/data/brands';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '品牌查询' }];
+---
+
+<BaseLayout
+  title={`机场品牌查询数据库 - 全${BRANDS.length}家品牌检索 - ${SITE.name}`}
+  description="按品牌名称、价格区间、计费周期、流量额度、线路类型与优惠码多维筛选梯子查收录的 30 家机场品牌。"
+  canonicalPath="/brands/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '品牌查询', url: '/brands/' }])]}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">品牌查询数据库</div>
+          <h1 class="section-title">机场品牌查询数据库</h1>
+          <p class="section-desc">
+            共收录 {BRANDS.length} 家独立品牌。点击任意品牌名称可进入完整品牌档案，查看全量套餐、优惠码核查状态与购买注意事项。
+          </p>
+        </div>
+        <a href="/compare/" class="btn btn-secondary">横向对比品牌</a>
+      </div>
+
+      <BrandExplorer idPrefix="page-bx" />
+    </div>
+  </section>
+</BaseLayout>

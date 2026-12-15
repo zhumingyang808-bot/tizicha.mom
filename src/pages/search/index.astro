@@ -1,0 +1,68 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { SITE } from '@/data/site';
+
+const crumbs = [{ name: '站内搜索' }];
+---
+
+<BaseLayout
+  title={`站内搜索 - ${SITE.name}`}
+  description="使用 Pagefind 中文检索梯子查全站机场品牌、套餐价格、客户端指南、故障排查与网络百科。"
+  canonicalPath="/search/"
+  noindex={true}
+  pagefindIgnore={true}
+>
+  <section class="section">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">全站中文检索</div>
+          <h1 class="section-title">站内搜索</h1>
+          <p class="section-desc">
+            支持中文品牌名、套餐价格、客户端软件、报错关键词与专题文章检索。
+          </p>
+        </div>
+      </div>
+
+      <div class="search-wrap surface">
+        <div id="pagefind-search"></div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+<script is:inline src="/pagefind/pagefind-ui.js"></script>
+<script is:inline>
+  window.addEventListener('DOMContentLoaded', () => {
+    if (typeof PagefindUI !== 'undefined') {
+      const ui = new PagefindUI({
+        element: '#pagefind-search',
+        showSubResults: true,
+        showImages: false,
+        translations: {
+          placeholder: '搜索机场品牌、套餐、Clash、IEPL、403 报错...',
+          zero_results: '未找到与“[SEARCH_TERM]”相关的页面，请尝试更换关键词。',
+          many_results: '找到 [COUNT] 条相关结果',
+          one_result: '找到 1 条相关结果',
+          searching: '正在检索...',
+          clear_search: '清空',
+        },
+      });
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('q');
+      if (q) {
+        ui.triggerSearch(q);
+      }
+    }
+  });
+</script>
+
+<style>
+  .search-wrap {
+    padding: 24px;
+    min-height: 280px;
+  }
+</style>

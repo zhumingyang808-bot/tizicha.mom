@@ -1,0 +1,40 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/data/site';
+---
+
+<BaseLayout
+  title={`页面未找到 (404) - ${SITE.name}`}
+  description="抱歉，您访问的页面不存在或已移动。"
+  canonicalPath="/404.html"
+  noindex={true}
+  pagefindIgnore={true}
+>
+  <section class="section">
+    <div class="container">
+      <div class="not-found surface">
+        <span class="badge badge-blue mono">HTTP 404</span>
+        <h1>页面未找到</h1>
+        <p>您请求的 URL 不存在，或已迁移至新的规范地址。您可以通过站内搜索或以下常用入口继续浏览。</p>
+        <div class="nf-actions">
+          <a href="/" class="btn btn-primary">返回首页</a>
+          <a href="/brands/" class="btn btn-secondary">品牌查询</a>
+          <a href="/search/" class="btn btn-secondary">站内搜索</a>
+          <a href="/sitemap/" class="btn btn-ghost">HTML 网站地图</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    max-width: 680px;
+    margin: 40px auto;
+    padding: 36px;
+    text-align: center;
+  }
+  .not-found h1 { margin: 14px 0 10px; font-size: 28px; }
+  .not-found p { color: var(--ink-muted); margin: 0 0 24px; }
+  .nf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+</style>

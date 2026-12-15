@@ -1,0 +1,473 @@
+---
+import { BRANDS } from '@/data/brands';
+import BrandMark from '@/components/BrandMark.astro';
+import { getStarterPlan, formatPriceWithCycle, calcCostPerGb } from '@/utils/format';
+
+interface Props {
+  idPrefix?: string;
+  compact?: boolean;
+}
+
+const { idPrefix = 'bx', compact = false } = Astro.props;
+
+const brandRows = BRANDS.map((b) => {
+  const starter = getStarterPlan(b.slug);
+  const perGbNum =
+    starter?.trafficGb && starter.trafficGb > 0
+      ? starter.price / (starter.trafficGb / (starter.multiplier || 1))
+      : null;
+  return {
+    ...b,
+    starterPrice: starter?.price ?? null,
+    starterTraffic: starter?.trafficGb ?? null,
+    starterBilling: starter?.billingCycle ?? 'unknown',
+    starterLabel: starter ? formatPriceWithCycle(starter.price, starter.billingCycle, starter.billingLabel) : '暂未公布',
+    starterTrafficLabel: starter?.trafficLabel ?? '暂未公布',
+    costPerGb: starter ? calcCostPerGb(starter.price, starter.trafficGb, starter.multiplier) : '暂未公布',
+    perGbNum,
+  };
+});
+---
+
+<div class="explorer-wrap" data-brand-explorer={idPrefix}>
+  <div class="mobile-filter-trigger">
+    <button type="button" class="btn btn-secondary" data-open-filter-drawer style="width:100%;">
+      筛选与排序（当前 <strong data-count-mob>{brandRows.length}</strong> 家）
+    </button>
+  </div>
+
+  <div class="filter-panel" data-filter-panel>
+    <div class="filter-panel-head">
+      <strong>筛选与排序条件</strong>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-filter-drawer>完成</button>
+    </div>
+    <div class="filter-bar surface">
+      <div class="filter-field filter-search">
+        <label for={`${idPrefix}-q`}>品牌名称 / 卖点搜索</label>
+        <input
+          id={`${idPrefix}-q`}
+          type="search"
+          class="input"
+          placeholder="输入快狸、暮光、IEPL、VLESS..."
+          data-filter="q"
+        />
+      </div>
+      <div class="filter-field">
+        <label for={`${idPrefix}-price`}>价格区间</label>
+        <select id={`${idPrefix}-price`} class="select" data-filter="price">
+          <option value="all">全部价格</option>
+          <option value="0-10">10 元以内</option>
+          <option value="10-20">10–20 元</option>
+          <option value="20-30">20–30 元</option>
+          <option value="30-50">30–50 元</option>
+          <option value="50+">50 元以上</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for={`${idPrefix}-cycle`}>套餐周期</label>
+        <select id={`${idPrefix}-cycle`} class="select" data-filter="cycle">
+          <option value="all">全部周期</option>
+          <option value="monthly">月付</option>
+          <option value="annual">年付</option>
+          <option value="one-time">一次性</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for={`${idPrefix}-traffic`}>流量额度</label>
+        <select id={`${idPrefix}-traffic`} class="select" data-filter="traffic">
+          <option value="all">不限流量</option>
+          <option value="known">仅看明确流量套餐</option>
+          <option value="100">100GB 及以上</option>
+          <option value="150">150GB 及以上</option>
+          <option value="200">200GB 及以上</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for={`${idPrefix}-line`}>线路类型</label>
+        <select id={`${idPrefix}-line`} class="select" data-filter="line">
+          <option value="all">全部线路</option>
+          <option value="专线">专线（IEPL/IPLC/内网）</option>
+          <option value="三网">三网优化</option>
+          <option value="unknown">暂未公布线路</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for={`${idPrefix}-dev`}>设备限制</label>
+        <select id={`${idPrefix}-dev`} class="select" data-filter="dev">
+          <option value="all">不限</option>
+          <option value="unlimited">明确不限设备</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for={`${idPrefix}-reset`}>重置周期</label>
+        <select id={`${idPrefix}-reset`} class="select" data-filter="reset">
+          <option value="all">全部重置方式</option>
+          <option value="monthly">按月/30天刷新</option>
+          <option value="once">一次性不刷新</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for={`${idPrefix}-coupon`}>优惠码与排序</label>
+        <select id={`${idPrefix}-coupon`} class="select" data-filter="coupon">
+          <option value="all">全部优惠状态</option>
+          <option value="has-coupon">仅看有优惠码</option>
+        </select>
+      </div>
+      <div class="filter-field">
+        <label for={`${idPrefix}-sort`}>排序方式</label>
+        <select id={`${idPrefix}-sort`} class="select" data-filter="sort">
+          <option value="rank">按编辑推荐顺序</option>
+          <option value="price-asc">按价格从低到高</option>
+          <option value="traffic-desc">按流量从高到低</option>
+          <option value="gb-asc">按每 GB 成本从低到高</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-status">
+    <div class="status-left">
+      <span>当前匹配：<strong class="tabular" data-count>{brandRows.length}</strong> 家品牌</span>
+      <div class="active-tags" data-active-tags></div>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" data-reset>清除全部条件</button>
+  </div>
+
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>排序</th>
+          <th>品牌名称</th>
+          <th>入门参考</th>
+          <th>流量额度</th>
+          <th>每GB参考</th>
+          <th>线路 / 设备</th>
+          <th>优惠码</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody data-tbody>
+        {brandRows.map((b) => (
+          <tr
+            data-row
+            data-rank={b.rank}
+            data-name={`${b.name} ${b.tagline} ${b.highlights.join(' ')} ${b.protocols ?? ''}`.toLowerCase()}
+            data-price={b.starterPrice ?? ''}
+            data-cycle={b.starterBilling}
+            data-traffic={b.starterTraffic ?? ''}
+            data-pergb={b.perGbNum ?? ''}
+            data-line={b.lineType ?? 'unknown'}
+            data-dev={b.deviceLimit ?? ''}
+            data-reset={b.resetCycle ?? ''}
+            data-coupon={b.couponCode ?? ''}
+          >
+            <td>
+              <span class={`badge ${b.isTopSix ? 'badge-blue' : 'badge-neutral'} tabular`}>
+                {String(b.rank).padStart(2, '0')}
+              </span>
+            </td>
+            <td>
+              <div class="brand-cell">
+                <BrandMark slug={b.slug} name={b.name} size={28} />
+                <div>
+                  <a href={`/brands/${b.slug}/`} class="brand-cell-name">{b.name}</a>
+                  {!compact && <div class="brand-cell-tag">{b.tagline}</div>}
+                </div>
+              </div>
+            </td>
+            <td class="mono">{b.starterLabel}</td>
+            <td class="tabular">{b.starterTrafficLabel}</td>
+            <td class="mono">{b.costPerGb}</td>
+            <td>{b.lineType ?? '暂未公布'}{b.deviceLimit ? ` · ${b.deviceLimit}` : ''}</td>
+            <td>
+              {b.couponCode ? (
+                <span class="badge badge-teal mono">{b.couponCode}</span>
+              ) : (
+                <span class="muted-text">暂无</span>
+              )}
+            </td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn btn-ghost btn-xs" data-add-compare={b.slug}>+ 加入对比</button>
+                <a href={`/brands/${b.slug}/`} class="btn btn-secondary btn-xs">档案</a>
+                {b.reviewSlug && <a href={`/reviews/${b.reviewSlug}/`} class="btn btn-ghost btn-xs">评测</a>}
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="empty-msg" data-empty hidden>未找到符合当前筛选条件的品牌，请点击「清除全部条件」。</p>
+</div>
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll('[data-brand-explorer]').forEach((root) => {
+      const qInput = root.querySelector('[data-filter="q"]');
+      const priceSel = root.querySelector('[data-filter="price"]');
+      const cycleSel = root.querySelector('[data-filter="cycle"]');
+      const trafficSel = root.querySelector('[data-filter="traffic"]');
+      const lineSel = root.querySelector('[data-filter="line"]');
+      const devSel = root.querySelector('[data-filter="dev"]');
+      const resetSel = root.querySelector('[data-filter="reset"]');
+      const couponSel = root.querySelector('[data-filter="coupon"]');
+      const sortSel = root.querySelector('[data-filter="sort"]');
+      const resetBtn = root.querySelector('[data-reset]');
+      const countEl = root.querySelector('[data-count]');
+      const countMobEl = root.querySelector('[data-count-mob]');
+      const tagsEl = root.querySelector('[data-active-tags]');
+      const emptyEl = root.querySelector('[data-empty]');
+      const tbody = root.querySelector('[data-tbody]');
+      const rows = Array.from(root.querySelectorAll('[data-row]'));
+
+      const panel = root.querySelector('[data-filter-panel]');
+      root.querySelector('[data-open-filter-drawer]')?.addEventListener('click', () => panel?.classList.add('is-open'));
+      root.querySelector('[data-close-filter-drawer]')?.addEventListener('click', () => panel?.classList.remove('is-open'));
+
+      function apply() {
+        const q = (qInput?.value || '').trim().toLowerCase();
+        const price = priceSel?.value || 'all';
+        const cycle = cycleSel?.value || 'all';
+        const traffic = trafficSel?.value || 'all';
+        const line = lineSel?.value || 'all';
+        const dev = devSel?.value || 'all';
+        const resetMode = resetSel?.value || 'all';
+        const coupon = couponSel?.value || 'all';
+        const sort = sortSel?.value || 'rank';
+
+        // Sort rows without treating unknown as 0
+        const sorted = [...rows].sort((a, b) => {
+          if (sort === 'rank') return Number(a.dataset.rank) - Number(b.dataset.rank);
+          if (sort === 'price-asc') {
+            const pa = a.dataset.price ? Number(a.dataset.price) : Infinity;
+            const pb = b.dataset.price ? Number(b.dataset.price) : Infinity;
+            return pa - pb;
+          }
+          if (sort === 'traffic-desc') {
+            const ta = a.dataset.traffic ? Number(a.dataset.traffic) : -1;
+            const tb = b.dataset.traffic ? Number(b.dataset.traffic) : -1;
+            return tb - ta;
+          }
+          if (sort === 'gb-asc') {
+            const ga = a.dataset.pergb ? Number(a.dataset.pergb) : Infinity;
+            const gb = b.dataset.pergb ? Number(b.dataset.pergb) : Infinity;
+            return ga - gb;
+          }
+          return 0;
+        });
+        sorted.forEach((tr) => tbody?.appendChild(tr));
+
+        let visible = 0;
+        sorted.forEach((tr) => {
+          const dName = tr.dataset.name || '';
+          const dPrice = Number(tr.dataset.price);
+          const dCycle = tr.dataset.cycle || '';
+          const dTraffic = Number(tr.dataset.traffic);
+          const dLine = tr.dataset.line || 'unknown';
+          const dDev = tr.dataset.dev || '';
+          const dReset = tr.dataset.reset || '';
+          const dCoupon = tr.dataset.coupon || '';
+
+          let ok = true;
+          if (q && !dName.includes(q)) ok = false;
+          if (ok && price !== 'all') {
+            if (!tr.dataset.price) ok = false;
+            else if (price === '0-10' && dPrice > 10) ok = false;
+            else if (price === '10-20' && (dPrice <= 10 || dPrice > 20)) ok = false;
+            else if (price === '20-30' && (dPrice <= 20 || dPrice > 30)) ok = false;
+            else if (price === '30-50' && (dPrice <= 30 || dPrice > 50)) ok = false;
+            else if (price === '50+' && dPrice <= 50) ok = false;
+          }
+          if (ok && cycle !== 'all' && dCycle !== cycle) ok = false;
+          if (ok && traffic !== 'all') {
+            if (traffic === 'known') {
+              if (!tr.dataset.traffic) ok = false;
+            } else {
+              const minGb = Number(traffic);
+              if (!tr.dataset.traffic || dTraffic < minGb) ok = false;
+            }
+          }
+          if (ok && line !== 'all') {
+            if (line === 'unknown' && dLine !== 'unknown') ok = false;
+            else if (line !== 'unknown' && !dLine.includes(line)) ok = false;
+          }
+          if (ok && dev === 'unlimited' && !dDev.includes('不限')) ok = false;
+          if (ok && resetMode === 'monthly' && !dReset.includes('月') && !dReset.includes('30')) ok = false;
+          if (ok && resetMode === 'once' && !dReset.includes('一次性')) ok = false;
+          if (ok && coupon === 'has-coupon' && !dCoupon) ok = false;
+
+          tr.hidden = !ok;
+          if (ok) visible++;
+        });
+
+        if (countEl) countEl.textContent = String(visible);
+        if (countMobEl) countMobEl.textContent = String(visible);
+        if (emptyEl) emptyEl.hidden = visible > 0;
+
+        if (tagsEl) {
+          const active = [];
+          if (q) active.push(`关键词: ${q}`);
+          if (price !== 'all') active.push(`价格: ${priceSel?.selectedOptions[0]?.text}`);
+          if (cycle !== 'all') active.push(`周期: ${cycleSel?.selectedOptions[0]?.text}`);
+          if (traffic !== 'all') active.push(`流量: ${trafficSel?.selectedOptions[0]?.text}`);
+          if (line !== 'all') active.push(`线路: ${lineSel?.selectedOptions[0]?.text}`);
+          if (dev !== 'all') active.push(`设备: 不限`);
+          if (resetMode !== 'all') active.push(`重置: ${resetSel?.selectedOptions[0]?.text}`);
+          if (coupon !== 'all') active.push(`有优惠码`);
+          tagsEl.innerHTML = active.map((t) => `<span class="badge badge-blue">${t}</span>`).join('');
+        }
+      }
+
+      [qInput, priceSel, cycleSel, trafficSel, lineSel, devSel, resetSel, couponSel, sortSel].forEach((el) => {
+        el?.addEventListener('input', apply);
+        el?.addEventListener('change', apply);
+      });
+
+      resetBtn?.addEventListener('click', () => {
+        if (qInput) qInput.value = '';
+        if (priceSel) priceSel.value = 'all';
+        if (cycleSel) cycleSel.value = 'all';
+        if (trafficSel) trafficSel.value = 'all';
+        if (lineSel) lineSel.value = 'all';
+        if (devSel) devSel.value = 'all';
+        if (resetSel) resetSel.value = 'all';
+        if (couponSel) couponSel.value = 'all';
+        if (sortSel) sortSel.value = 'rank';
+        apply();
+      });
+    });
+  })();
+</script>
+
+<style>
+  .mobile-filter-trigger {
+    display: none;
+    margin-bottom: 12px;
+  }
+  .filter-panel-head {
+    display: none;
+  }
+  .filter-bar {
+    padding: 18px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .filter-search {
+    grid-column: span 2;
+  }
+  .filter-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+  }
+  .filter-status {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .status-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .active-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .brand-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-cell-name {
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .brand-cell-tag {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 2px;
+    max-width: 260px;
+  }
+  .muted-text {
+    color: var(--ink-soft);
+    font-size: 13px;
+  }
+  .row-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .btn-xs {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+  }
+  .btn-sm {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .empty-msg {
+    padding: 24px;
+    text-align: center;
+    color: var(--ink-muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-top: 12px;
+  }
+  @media (max-width: 1100px) {
+    .filter-bar {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .filter-search {
+      grid-column: span 3;
+    }
+  }
+  @media (max-width: 720px) {
+    .mobile-filter-trigger {
+      display: block;
+    }
+    .filter-panel {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: var(--bg);
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .filter-panel.is-open {
+      display: block;
+    }
+    .filter-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .filter-bar {
+      grid-template-columns: 1fr;
+    }
+    .filter-search {
+      grid-column: span 1;
+    }
+  }
+</style>

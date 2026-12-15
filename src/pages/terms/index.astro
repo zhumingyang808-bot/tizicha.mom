@@ -1,0 +1,37 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '使用条款' }];
+---
+
+<BaseLayout
+  title={`使用条款 - ${SITE.name}`}
+  description="访问和使用梯子查（tizicha.mom）信息查询与在线计算工具的基本条款。"
+  canonicalPath="/terms/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '使用条款', url: '/terms/' }])]}
+>
+  <section class="section">
+    <div class="container narrow">
+      <Breadcrumbs items={crumbs} />
+      <div class="doc-card surface">
+        <h1>使用条款</h1>
+        <p>访问 {SITE.domain} 即表示您同意以下基本使用规则：</p>
+        <ul>
+          <li>本站提供的套餐价格、优惠码与技术知识仅供查询与选型参考，实际交易条款以各服务商结算页面为准。</li>
+          <li>本站不直接提供网络代理传输服务，也不代收任何订阅费用。</li>
+          <li>未经许可，不得批量抓取本站原创文章文本进行镜像或商业转售。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .narrow { max-width: 860px; }
+  .doc-card { padding: 32px; }
+  .doc-card h1 { margin: 0 0 14px; }
+  .doc-card p, .doc-card li { color: var(--ink-muted); }
+</style>

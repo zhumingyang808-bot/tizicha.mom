@@ -1,0 +1,43 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/Breadcrumbs.astro';
+import { SITE } from '@/data/site';
+import { buildBreadcrumbJsonLd } from '@/utils/seo';
+
+const crumbs = [{ name: '推荐与评测方法' }];
+---
+
+<BaseLayout
+  title={`推荐与评测方法 - 数据核查与排序口径说明 - ${SITE.name}`}
+  description="说明梯子查如何整理品牌参数、区分编辑推荐排序与单 GB 成本计算口径，以及缺失字段处理规则。"
+  canonicalPath="/methodology/"
+  jsonLd={[buildBreadcrumbJsonLd([{ name: '首页', url: '/' }, { name: '推荐与评测方法', url: '/methodology/' }])]}
+>
+  <section class="section">
+    <div class="container narrow">
+      <Breadcrumbs items={crumbs} />
+      <div class="doc-card surface">
+        <h1>推荐与评测方法</h1>
+        <p>梯子查坚持“先核查事实、再计算成本、最后做场景匹配”的整理方法，不以虚假测速数据或主观评分代替公开参数。</p>
+        <h2>1. 排序与推荐口径</h2>
+        <p>站内排行榜前六位（快狸、极连云、光年梯、大佬云、光速云、暮光加速）为编辑推荐排序，结合套餐梯度完整度、入口门槛与适用场景多样性排列；其余品牌按建库收录顺序固定展示，不冒充实时测速榜。</p>
+        <h2>2. 价格与周期隔离原则</h2>
+        <ul>
+          <li>月付、季付、年付与一次性不限时套餐严格分列，不将年付折合月均价伪装成月付价格。</li>
+          <li>每 GB 成本计算公式统一为：套餐实付金额 ÷（标称流量 ÷ 节点倍率）。</li>
+          <li>优惠码若存在大小写或适用范围待核实情况，均在档案与优惠表中如实注明。</li>
+        </ul>
+        <h2>3. 缺失字段处理原则</h2>
+        <p>当公开资料未列明流量额度、线路类型、设备限制或退款规则时，页面统一标注「暂未公布」或保留 null，不使用默认值或猜测值填充。</p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .narrow { max-width: 860px; }
+  .doc-card { padding: 32px; }
+  .doc-card h1 { margin: 0 0 14px; }
+  .doc-card h2 { margin: 24px 0 10px; font-size: 20px; }
+  .doc-card p, .doc-card li { color: var(--ink-muted); }
+</style>

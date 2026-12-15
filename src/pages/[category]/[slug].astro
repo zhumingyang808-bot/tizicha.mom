@@ -1,0 +1,58 @@
+---
+import { getCollection, render } from 'astro:content';
+import ArticleLayout from '@/layouts/ArticleLayout.astro';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('articles')).filter((a) => !a.data.draft);
+  return all.map((entry) => {
+    const slug = entry.data.slug || entry.id.split('/').pop()?.replace(/\.(md|mdx)$/, '') || entry.id;
+    return {
+      params: { category: entry.data.category, slug },
+      props: { entry, slug, all },
+    };
+  });
+}
+
+const { entry, slug, all } = Astro.props;
+const { Content, headings } = await render(entry);
+
+const canonicalPath = `/${entry.data.category}/${slug}/`;
+const hanCount = (entry.body?.match(/[\u4e00-\u9fff]/g) || []).length;
+const readingMinutes = Math.max(3, Math.ceil(hanCount / 450));
+
+const relatedPosts = all
+  .filter((other) => other.id !== entry.id)
+  .filter(
+    (other) =>
+      entry.data.relatedArticles.includes(other.data.slug || '') ||
+      other.data.category === entry.data.category
+  )
+  .slice(0, 4)
+  .map((other) => {
+    const oSlug = other.data.slug || other.id.split('/').pop()?.replace(/\.(md|mdx)$/, '');
+    return {
+      title: other.data.title,
+      href: `/${other.data.category}/${oSlug}/`,
+      categoryName: other.data.categoryName,
+    };
+  });
+---
+
+<ArticleLayout
+  title={entry.data.title}
+  description={entry.data.description}
+  category={entry.data.category}
+  categoryName={entry.data.categoryName}
+  publishedAt={entry.data.publishedAt}
+  updatedAt={entry.data.updatedAt}
+  directAnswer={entry.data.directAnswer}
+  relatedBrand={entry.data.relatedBrand}
+  relatedTools={entry.data.relatedTools}
+  faq={entry.data.faq}
+  headings={headings}
+  relatedPosts={relatedPosts}
+  canonicalPath={canonicalPath}
+  readingMinutes={readingMinutes}
+>
+  <Content />
+</ArticleLayout>
